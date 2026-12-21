@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- .NET Framework 4.8 은 Windows 10/11 에 기본 설치되어 있어 exe 하나만 배포하면 된다. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>ChzzkChaosInstaller</AssemblyName>
+    <RootNamespace>ChzzkChaosInstaller</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\icon.ico</ApplicationIcon>
+    <StartupObject>ChzzkChaosInstaller.Program</StartupObject>
+    <DebugType>none</DebugType>
+    <Version>0.2.0</Version>
+    <Product>ChzzkChaos 설치기</Product>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <ModDll>..\mod\ChzzkChaos\bin\Release\netstandard2.1\ChzzkChaos.dll</ModDll>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- exe 하나로 배포하려고 dll 은 리소스로 넣고 실행 시 풀어 쓴다 (Program.cs 의 AssemblyResolve). -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" GeneratePathProperty="true" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="assets\BepInEx_win_x64.zip" LogicalName="BepInEx.zip" />
+    <EmbeddedResource Include="$(ModDll)" LogicalName="ChzzkChaos.dll" />
+    <EmbeddedResource Include="..\shared\effects.json" LogicalName="effects.json" />
+    <EmbeddedResource Include="..\shared\default-settings.json" LogicalName="default-settings.json" />
+    <EmbeddedResource Include="$(PkgNewtonsoft_Json)\lib\net45\Newtonsoft.Json.dll" LogicalName="Newtonsoft.Json.dll" />
+    <Resource Include="assets\icon.ico" />
+    <Resource Include="assets\logo.png" />
+  </ItemGroup>
+
+  <Target Name="CheckModDll" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(ModDll)')" Text="먼저 모드를 빌드하세요: dotnet build mod/ChzzkChaos/ChzzkChaos.csproj -c Release" />
+  </Target>
+
+</Project>

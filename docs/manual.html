@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ChzzkChaos 사용설명서</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 16mm; }
+  @page :first { margin: 0; }
+  :root {
+    --g: #2f9e44; --gd: #1f7a33; --gs: #ebfbee; --gs2: #c3f0cb;
+    --ink: #1b1f24; --sub: #5c6470; --faint: #98a0ab; --line: #e4e7eb; --bg: #f5f7f9;
+    --o: #e8590c; --os: #fff4e6; --b: #1c7ed6; --bs: #e7f5ff; --p: #7048e8; --ps: #f3f0ff;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; color: var(--ink); font: 10.4pt/1.72 "Malgun Gothic", "Segoe UI", sans-serif; word-break: keep-all; }
+  .wrap { max-width: 182mm; margin: 0 auto; }
+  @media screen { body { background: #e9ecef; } .wrap { background: #fff; padding: 14mm; margin: 20px auto; box-shadow: 0 4px 30px rgba(0,0,0,.08); } .cover { max-width: 210mm; margin: 0 auto; } }
+
+  /* 표지 */
+  .cover { height: 297mm; position: relative; overflow: hidden; color: #fff; break-after: page;
+           background: radial-gradient(120% 80% at 80% 0%, #2b6b3a 0%, #133820 45%, #0b2414 100%); }
+  .cover .col { position: absolute; left: 16mm; right: 16mm; top: 12mm; }
+  .cover .col img { width: 100%; display: block; transform: rotate(-3deg); filter: drop-shadow(0 10px 24px rgba(0,0,0,.45)); }
+  .cover .in { position: absolute; left: 18mm; right: 18mm; bottom: 20mm; }
+  .cover .snow { position: absolute; inset: 0; background-image: radial-gradient(#fff 1.2px, transparent 1.6px), radial-gradient(rgba(255,255,255,.6) 1px, transparent 1.4px); background-size: 46px 46px, 29px 29px; background-position: 0 0, 13px 17px; opacity: .18; }
+  .cover .logo { width: 58px; height: 58px; image-rendering: pixelated; background: #fff; border-radius: 14px; padding: 7px; }
+  .cover .tag { display: inline-block; margin: 16px 0 8px; font-size: 10pt; font-weight: 700; letter-spacing: .08em; color: #b2f2bb; }
+  .cover h1 { font-size: 40pt; line-height: 1.12; margin: 0 0 12px; letter-spacing: -.02em; }
+  .cover p { font-size: 13pt; margin: 0; color: #e6f4ea; max-width: 140mm; }
+  .cover .meta { margin-top: 26px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .cover .meta span { border: 1px solid rgba(255,255,255,.35); border-radius: 30px; padding: 4px 14px; font-size: 9.5pt; }
+
+  /* 제목 */
+  .chap { break-before: page; }
+  .chap-h { display: flex; align-items: center; gap: 14px; margin: 0 0 6px; }
+  .chap-h .n { width: 40px; height: 40px; border-radius: 12px; background: var(--g); color: #fff; font-weight: 800; font-size: 17pt; display: grid; place-items: center; flex: none; }
+  .chap-h h2 { font-size: 21pt; margin: 0; letter-spacing: -.01em; }
+  .chap .lead { color: var(--sub); font-size: 11pt; margin: 4px 0 18px; }
+  h2.sub { font-size: 15pt; margin: 26px 0 8px; display: flex; align-items: center; gap: 8px; break-after: avoid; }
+  h2.sub::before { content: ""; width: 5px; height: 20px; border-radius: 3px; background: var(--g); }
+  h3 { font-size: 12pt; margin: 18px 0 6px; break-after: avoid; }
+  p { margin: 6px 0; }
+  b { font-weight: 700; }
+  code { font-family: Consolas, "Malgun Gothic", monospace; font-size: 8.8pt; background: #eef1f4; color: #3d4652; border-radius: 4px; padding: 1px 5px; }
+  kbd { font-family: Consolas, monospace; font-size: 8.8pt; border: 1px solid #cfd4da; border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; background: #fff; }
+  .ui { display: inline-block; background: var(--gs); color: var(--gd); border: 1px solid var(--gs2); border-radius: 6px; padding: 0 7px; font-weight: 700; font-size: 9.6pt; line-height: 1.6; }
+
+  /* 상자 */
+  .box { border-radius: 12px; padding: 12px 16px 12px 46px; margin: 12px 0; position: relative; break-inside: avoid; font-size: 10pt; }
+  .box::before { position: absolute; left: 14px; top: 11px; font-size: 14pt; line-height: 1.3; }
+  .box b.h { display: block; margin-bottom: 2px; }
+  .box.tip { background: var(--gs); } .box.tip::before { content: "💡"; }
+  .box.warn { background: var(--os); } .box.warn::before { content: "⚠️"; }
+  .box.info { background: var(--bs); } .box.info::before { content: "ℹ️"; }
+  .box.ex { background: var(--ps); } .box.ex::before { content: "🎯"; }
+
+  /* 시작 단계 */
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0 6px; }
+  .quick > div { background: var(--bg); border-radius: 14px; padding: 16px 16px 14px; position: relative; }
+  .quick .num { font-size: 9pt; font-weight: 800; color: var(--g); letter-spacing: .06em; }
+  .quick b { display: block; font-size: 12.5pt; margin: 2px 0 4px; }
+  .quick p { font-size: 9.6pt; color: var(--sub); margin: 0; }
+
+  .toc { columns: 2; column-gap: 24px; margin: 10px 0 0; padding: 0; list-style: none; }
+  .toc li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); break-inside: avoid; }
+  .toc li span { color: var(--g); font-weight: 800; width: 18px; }
+  .toc li em { font-style: normal; color: var(--faint); margin-left: auto; font-size: 9pt; }
+
+  .steps { counter-reset: s; list-style: none; padding: 0; margin: 8px 0; }
+  .steps > li { counter-increment: s; position: relative; padding: 1px 0 10px 36px; break-inside: avoid; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%; background: var(--g); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 10pt; }
+
+  figure { margin: 12px 0 16px; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 98mm; width: auto; margin: 0 auto; display: block; border-radius: 10px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  figure.half img { width: 100%; }
+  figcaption { font-size: 8.8pt; color: var(--faint); margin-top: 5px; text-align: center; }
+
+  table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 9.6pt; margin: 10px 0; }
+  th, td { text-align: left; padding: 8px 11px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--bg); font-size: 8.8pt; color: var(--sub); font-weight: 700; }
+  tr { break-inside: avoid; }
+  tr:last-child td { border-bottom: 0; }
+  .on { color: var(--gd); font-weight: 700; } .off { color: var(--faint); }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 15px; break-inside: avoid; }
+  .card h4 { margin: 0 0 4px; font-size: 11pt; }
+  .card p { font-size: 9.6pt; color: var(--sub); margin: 0; }
+
+  /* 규칙 그림 */
+  .flow { display: flex; align-items: stretch; gap: 8px; margin: 12px 0; break-inside: avoid; }
+  .flow > div { flex: 1; background: var(--bg); border-radius: 12px; padding: 10px 12px; font-size: 9.4pt; text-align: center; }
+  .flow > div b { display: block; font-size: 10.5pt; }
+  .flow > i { align-self: center; color: var(--faint); font-style: normal; font-size: 14pt; }
+
+  .bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; margin: 6px 0 4px; font-size: 8.8pt; font-weight: 700; color: #fff; }
+  .bar span { display: grid; place-items: center; }
+
+  /* 효과 도감 */
+  h3.grp { display: flex; align-items: baseline; gap: 8px; font-size: 14pt; margin: 22px 0 2px; }
+  h3.grp em { font-style: normal; font-size: 10pt; color: var(--faint); }
+  .gdesc { color: var(--sub); font-size: 9.6pt; margin: 0 0 10px; }
+  .fxgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  h3.grp.newpage { break-before: page; margin-top: 0; }
+  .fx { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; break-inside: avoid; background: #fff; display: flex; flex-direction: column; }
+  .fx .pic { position: relative; aspect-ratio: 16/9; background: var(--bg); }
+  .fx .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fx .ph { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 8.6pt; color: var(--sub); text-align: center; padding: 0 10px; }
+  .fx .ph span { font-size: 20pt; }
+  .fx .ph-need { background: repeating-linear-gradient(135deg, #fff8ef 0 10px, #fff1e0 10px 20px); color: var(--o); }
+  .fx .ph-feel { background: repeating-linear-gradient(135deg, #f4f6f8 0 10px, #edf0f3 10px 20px); }
+  .kind { position: absolute; left: 7px; top: 7px; font-size: 7.8pt; font-weight: 800; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .k-timed { background: var(--b); } .k-inst { background: var(--p); } .k-world { background: var(--o); }
+  .fx .body { padding: 7px 8px 9px; font-size: 8.4pt; line-height: 1.55; flex: 1; }
+  .fx .t { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+  .fx .t b { font-size: 10pt; }
+  .fx .t code { font-size: 7.4pt; padding: 0 4px; color: var(--faint); background: none; }
+  .fx p { margin: 3px 0 4px; }
+  .fx .def { color: var(--faint); font-size: 8pt; }
+  .fx .tip { margin-top: 5px; font-size: 8.2pt; color: var(--sub); background: var(--bg); border-radius: 6px; padding: 3px 7px; }
+  .fx .tip.need { color: var(--o); background: var(--os); font-weight: 600; }
+
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 9pt; color: var(--sub); margin: 8px 0 4px; align-items: center; }
+  .legend .kind { position: static; }
+
+  .qa { margin: 0; }
+  .qa > div { border-bottom: 1px solid var(--line); padding: 10px 0; break-inside: avoid; }
+  .qa dt { font-weight: 700; font-size: 10.6pt; }
+  .qa dt::before { content: "Q. "; color: var(--g); }
+  .qa dd { margin: 3px 0 0; color: var(--sub); font-size: 9.8pt; }
+
+  .foot { margin-top: 30px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: 8.6pt; }
+</style>
+</head>
+<body>
+
+<!-- ───────── 표지 ───────── -->
+<section class="cover">
+  <div class="snow"></div>
+  <div class="col"><img src="manual_img/hero.jpg" alt=""></div>
+  <div class="in">
+    <img class="logo" src="manual_img/logo.png" alt="">
+    <div class="tag">TIDY UP CHRISTMAS SHOP × CHZZK</div>
+    <h1>ChzzkChaos<br>사용설명서</h1>
+    <p>치즈 후원이 들어오면 크리스마스 가게가 뒤집어집니다.<br>설치부터 후원 규칙 만들기, 효과 38종 도감까지 한 권에 담았어요.</p>
+    <div class="meta"><span>v0.2.0</span><span>Windows · Steam</span><span>솔로 · 멀티 지원</span></div>
+  </div>
+</section>
+
+<div class="wrap">
+
+<!-- ───────── 시작 ───────── -->
+<section>
+  <div class="chap-h"><div class="n">👋</div><h2>시작하기 전에</h2></div>
+  <p class="lead">ChzzkChaos는 치지직 후원을 받으면 게임 속에서 방해(또는 도움) 효과를 일으키는 모드예요.
+  몇 치즈에 무슨 일이 일어날지는 전부 설치기 화면에서 클릭으로 정할 수 있어요. 코딩이나 파일 수정은 필요 없어요.</p>
+
+  <div class="quick">
+    <div><div class="num">STEP 1</div><b>설치하기</b><p>게임을 끄고 설치기에서 <span class="ui">설치하기</span> 한 번.</p></div>
+    <div><div class="num">STEP 2</div><b>방송 주소 넣기</b><p><span class="ui">치지직 연결</span>에 내 방송 주소를 붙여넣고 저장.</p></div>
+    <div><div class="num">STEP 3</div><b>게임 켜기</b><p>끝! 기본 규칙이 이미 들어 있어서 바로 후원을 받을 수 있어요.</p></div>
+  </div>
+  <div class="box tip"><b class="h">방송 전에 꼭 한 번 테스트해 보세요</b>
+  치지직 스튜디오의 <b>테스트 후원</b>을 보내면 진짜 후원처럼 효과가 나와요. 또는 설치기 규칙 화면의 <span class="ui">이 금액으로 게임에서 테스트</span>를 눌러도 돼요.</div>
+
+  <h2 class="sub">필요한 것</h2>
+  <div class="two">
+    <div class="card"><h4>💻 컴퓨터</h4><p>Windows 10/11, Steam 판 Tidy Up Christmas Shop</p></div>
+    <div class="card"><h4>📦 설치기 하나</h4><p><code>ChzzkChaosInstaller.exe</code> 파일 하나면 끝. 치지직 로그인, API 키 전부 필요 없어요.</p></div>
+  </div>
+
+  <h2 class="sub">어떻게 동작하나요?</h2>
+  <div class="flow">
+    <div><b>💰 후원</b>시청자가 치즈 후원</div><i>→</i>
+    <div><b>📋 규칙 확인</b>방송하는 사람의 게임이 금액에 맞는 규칙을 찾음</div><i>→</i>
+    <div><b>🎲 효과 결정</b>확률 규칙이면 여기서 한 번 뽑기</div><i>→</i>
+    <div><b>🎄 발동!</b>솔로는 바로, 멀티는 모드 깐 모두에게</div>
+  </div>
+
+  <h2 class="sub">목차</h2>
+  <ul class="toc">
+    <li><span>1</span>설치 · 삭제</li>
+    <li><span>2</span>치지직 연결</li>
+    <li><span>3</span>후원 규칙 만들기</li>
+    <li><span>4</span>확률로 뽑기</li>
+    <li><span>5</span>효과 세부 설정</li>
+    <li><span>6</span>알림 · 실행 순서</li>
+    <li><span>7</span>친구와 같이 하기 · 설정 공유</li>
+    <li><span>8</span>게임 안 F8 메뉴</li>
+    <li><span>9</span>효과 도감 <em>38종</em></li>
+    <li><span>10</span>자주 묻는 질문</li>
+  </ul>
+</section>
+
+<!-- ───────── 1 설치 ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">1</div><h2>설치 · 삭제</h2></div>
+  <p class="lead">설치기가 모드 로더(BepInEx)와 모드를 게임 폴더에 알아서 넣어 줘요.</p>
+  <figure><img src="manual_img/ui_install.jpg" alt=""><figcaption>설치기의 첫 화면. 게임 폴더는 자동으로 찾아져요.</figcaption></figure>
+  <ol class="steps">
+    <li><b>게임을 꺼 주세요.</b> 게임이 켜져 있으면 파일을 바꿀 수 없어요.</li>
+    <li><code>ChzzkChaosInstaller.exe</code> 를 실행해요. "Windows의 PC 보호" 창이 뜨면 <b>추가 정보 → 실행</b>을 눌러요. (서명이 없는 개인 프로그램이라 뜨는 창이에요.)</li>
+    <li><b>게임 폴더</b>가 맞는지 확인해요. 못 찾았다면 <span class="ui">찾아보기</span>로 <code>TidyUp.exe</code> 가 있는 폴더를 골라요.</li>
+    <li><span class="ui">설치하기</span>를 누르면 끝! 왼쪽 아래 표시가 <b>● 설치됨</b>으로 바뀌어요.</li>
+  </ol>
+  <div class="two">
+    <div class="card"><h4>🔄 업데이트할 때</h4><p>새 설치기를 받아서 같은 버튼(<b>업데이트</b>)을 누르면 돼요. 내가 만든 규칙과 채널 설정은 그대로 남아요.</p></div>
+    <div class="card"><h4>🗑️ 지울 때</h4><p><b>삭제</b> 버튼. "모드 로더도 지우기"를 켜면 게임이 처음 상태로 돌아가요. "규칙·채널 설정도 지우기"는 필요할 때만 켜세요.</p></div>
+  </div>
+  <div class="box warn">규칙을 공들여 만들었다면 지우기 전에 <b>7장 공유</b>에서 파일로 내보내 두세요.</div>
+</section>
+
+<!-- ───────── 2 치지직 ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">2</div><h2>치지직 연결</h2></div>
+  <p class="lead">후원을 받는 사람, 그러니까 <b>방송하는 사람만</b> 하면 돼요. 방송을 안 하는 친구는 비워 두세요.</p>
+  <figure><img src="manual_img/ui_chzzk.jpg" alt=""><figcaption>치지직 연결 화면</figcaption></figure>
+  <ol class="steps">
+    <li>내 방송 주소를 복사해서 <b>내 방송 주소</b> 칸에 붙여넣어요.<br>
+      <span style="color:var(--sub);font-size:9.4pt">이런 주소 모두 돼요: <code>chzzk.naver.com/live/채널ID</code> · <code>chzzk.naver.com/채널ID</code> · 스튜디오 알림 설정의 채팅창 주소 <code>chzzk.naver.com/chat/…</code></span></li>
+    <li><span class="ui">확인</span>을 눌러요. 채널 이름과 방송 상태가 나오고, 실제 채팅방에 접속까지 해 봐요. "채팅방 연결 확인"이 보이면 성공!</li>
+    <li><span class="ui">저장</span>을 눌러요. 게임이 켜져 있어도 몇 초 안에 알아서 다시 연결해요.</li>
+  </ol>
+  <div class="box info"><b class="h">로그인이 필요 없어요</b>
+  채팅방을 <b>읽기 전용</b>으로 들어가서 후원 메시지만 봐요. 방송이 꺼져 있을 때 켜 두어도 괜찮아요. 방송을 시작하면 새 채팅방으로 자동으로 옮겨 가요.</div>
+
+  <h2 class="sub" style="break-before:page">어떤 후원에 반응할까?</h2>
+  <table>
+    <tr><th style="width:30%">후원 종류</th><th>설명</th><th style="width:13%">기본</th></tr>
+    <tr><td>채팅 후원</td><td>가장 흔한 일반 치즈 후원</td><td class="on">켜짐</td></tr>
+    <tr><td>영상 후원</td><td>영상 후원. 알림의 메시지 자리에 영상 제목이 보여요</td><td class="on">켜짐</td></tr>
+    <tr><td>미션 후원 / 미션 참여</td><td>미션이 실패하면 환불되는 돈이라 기본은 꺼 두었어요</td><td class="off">꺼짐</td></tr>
+    <tr><td>파티 후원</td><td>파티 후원</td><td class="off">꺼짐</td></tr>
+    <tr><td>스튜디오 테스트 후원</td><td>치지직 스튜디오의 "테스트 후원". 방송 전 리허설용이에요. 후원자 이름은 "테스트"로 나와요</td><td class="on">켜짐</td></tr>
+  </table>
+  <div class="box warn">성인 방송이나 시청 권한이 걸린 방송은 로그인 없이 채팅방에 들어갈 수 없어서 지원하지 않아요.</div>
+</section>
+
+<!-- ───────── 3 규칙 ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">3</div><h2>후원 규칙 만들기</h2></div>
+  <p class="lead">"얼마를 후원하면 무슨 일이 일어날지"를 정하는 곳이에요. 고치는 즉시 <b>자동 저장</b>되고, 켜져 있는 게임에도 1초 안에 반영돼요.</p>
+  <figure><img src="manual_img/ui_rules2.jpg" alt=""><figcaption>왼쪽은 규칙 목록, 오른쪽은 고른 규칙의 내용이에요.</figcaption></figure>
+
+  <h2 class="sub">규칙 한 개는 이렇게 생겼어요</h2>
+  <table>
+    <tr><th style="width:24%">칸</th><th>뜻</th></tr>
+    <tr><td><b>이름</b> · 사용 스위치</td><td>알아보기 쉬운 이름. 스위치를 끄면 그 규칙만 잠시 쉬어요.</td></tr>
+    <tr><td><b>후원 금액</b></td><td><code>2000 ~ 4999</code> 처럼 범위로 적어요.<br>· 오른쪽을 비우면 → "그 금액 <b>이상</b> 전부"<br>· 두 칸을 같게 하면 → "<b>딱 그 금액</b>만" (예: 5000 ~ 5000)</td></tr>
+    <tr><td><b>메시지 조건</b> (선택)</td><td>후원 메시지에 이 글자가 있을 때만 반응해요. 예) "눈" → "눈 뿌려줘" 후원에만 반응</td></tr>
+    <tr><td><b>실행 방식</b></td><td><b>전부 실행</b>: 아래 효과를 한꺼번에 다 · <b>확률로 뽑기</b>: 일부만 골라서 (4장)</td></tr>
+    <tr><td><b>효과</b></td><td><span class="ui">+ 효과</span>로 추가. 오른쪽 <b>⚙</b>를 누르면 이 규칙에서만 쓸 지속 시간, 개수 등을 바꿀 수 있어요. 비워 두면 5장의 기본값을 써요.</td></tr>
+  </table>
+
+  <h2 class="sub">"맞는 규칙 하나만" / "맞는 규칙 전부"</h2>
+  <p>규칙 목록 위의 버튼이에요. <b>한 후원이 규칙 여러 개에 동시에 걸릴 때</b>만 차이가 나요.</p>
+  <div class="box ex"><b class="h">예) 규칙이 이렇게 두 개 있고, 5,000치즈 후원이 왔다면?</b>
+  A: 1,000치즈 이상 → 화면 흔들림 &nbsp;/&nbsp; B: 5,000~9,999치즈 → 암전<br>
+  · <b>맞는 규칙 하나만</b> (기본) → 시작 금액이 가장 큰 B만 실행 → <b>암전</b><br>
+  · <b>맞는 규칙 전부</b> → A와 B 둘 다 → <b>흔들림 + 암전</b></div>
+  <p style="font-size:9.6pt;color:var(--sub)">금액 구간을 겹치지 않게 나눈다면 어느 쪽이든 결과가 같아요. "1,000 이상은 항상 흔들림, 5,000 이상이면 거기에 암전 추가"처럼 <b>쌓아 올리고</b> 싶을 때만 "전부"를 고르세요.</p>
+
+  <h2 class="sub">처음부터 들어 있는 규칙</h2>
+  <table>
+    <tr><th style="width:20%">금액 (치즈)</th><th style="width:24%">이름</th><th>일어나는 일</th></tr>
+    <tr><td>1,000 ~ 1,999</td><td>가벼운 장난</td><td>눈 범벅 · 화면 흔들림 · 소음 · 어안 렌즈 중 <b>하나</b></td></tr>
+    <tr><td>2,000 ~ 4,999</td><td>조작 방해</td><td>이동 반전 · 시점 반전 · 느려짐 · 강제 점프 · 만취 · 빙글빙글 · 망원경 · 눈덩이 세례 중 <b>하나</b></td></tr>
+    <tr><td>5,000 ~ 9,999</td><td>큰 방해</td><td>전부 떨어뜨리기 · 전부 던지기 · 화면 뒤집기 · 암전 · 얼음 · 꼬마 · 한 손 · 시작 지점으로 중 <b>하나</b></td></tr>
+    <tr><td>10,000 ~ 29,999</td><td>정리한 물건 꺼내기</td><td>정리한 물건 15개 꺼내기 + 화면 흔들림</td></tr>
+    <tr><td>30,000 ~ 49,999</td><td>대량 꺼내기 (10% 대박)</td><td>90%: 40개 꺼내기 + 흩뿌리기 + 흔들림<br>10%: <b>가게 전체 다시 섞기</b> + 흔들림</td></tr>
+    <tr><td>50,000 이상</td><td>전부 다시 섞기</td><td>가게 전체를 다시 어지럽힘 + 흔들림</td></tr>
+  </table>
+  <div class="box tip">마음에 안 들면 언제든 <b>7장 공유 → 기본값으로 되돌리기</b>로 이 상태로 돌아올 수 있어요.</div>
+</section>
+
+<!-- ───────── 4 확률 ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">4</div><h2>확률로 뽑기</h2></div>
+  <p class="lead">실행 방식을 <span class="ui">확률로 뽑기</span>로 바꾸면 효과마다 <b>가중치</b> 칸이 생겨요. 옆에 실제 확률(%)이 바로 계산돼서 보이니 계산할 필요 없어요.</p>
+
+  <h2 class="sub">가중치란?</h2>
+  <p>"제비뽑기 통에 넣는 쪽지 수"라고 생각하면 쉬워요. A에 1장, B에 3장을 넣으면 A는 25%, B는 75%예요. 합이 100일 필요는 없어요.</p>
+  <div class="bar"><span style="width:25%;background:#4dabf7">A · 가중치 1 → 25%</span><span style="width:75%;background:#2f9e44">B · 가중치 3 → 75%</span></div>
+
+  <h2 class="sub">이렇게 써 보세요</h2>
+  <div class="box ex"><b class="h">5,000치즈에 10% 확률로 대박, 90%는 평범하게</b>
+  금액 <code>5000 ~ 5000</code> · 확률로 뽑기 · 대박 효과 가중치 <b>10</b>, 평범한 효과 가중치 <b>90</b></div>
+  <div class="bar"><span style="width:10%;background:#e8590c">10%</span><span style="width:90%;background:#2f9e44">90% 평범</span></div>
+  <div class="box ex"><b class="h">30%는 꽝 (아무 일도 없음)</b>
+  <span class="ui">+ 꽝</span>을 넣고 가중치 <b>30</b>, 나머지 효과 가중치의 합을 <b>70</b>으로. 꽝이 뽑히면 알림에 "꽝"만 떠요.</div>
+  <div class="bar"><span style="width:30%;background:#adb5bd">꽝 30%</span><span style="width:40%;background:#4dabf7">효과 A 40%</span><span style="width:30%;background:#2f9e44">효과 B 30%</span></div>
+  <div class="box ex"><b class="h">한 번에 여러 효과를 묶어서 뽑기</b>
+  <span class="ui">+ 묶음</span>을 넣고 그 안에 효과를 여러 개 넣어요. 묶음이 뽑히면 안의 효과가 한꺼번에 나와요. 묶음에 이름을 붙이면 알림에 그 이름이 떠요. (예: "대박! 전부 섞기")</div>
+
+  <h2 class="sub">다른 칸들</h2>
+  <table>
+    <tr><th style="width:24%">칸</th><th>뜻</th></tr>
+    <tr><td><b>뽑을 개수</b></td><td>몇 개를 뽑을지. 2로 하면 서로 다른 효과 2개가 나와요.</td></tr>
+    <tr><td><b>규칙 실행 확률</b></td><td>이 규칙 자체가 실행될 확률. 50%면 두 번에 한 번꼴로만 반응해요.</td></tr>
+    <tr><td><b>확률(%)</b> (전부 실행일 때)</td><td>전부 실행 방식에서는 효과마다 확률 칸이 나와요. 예) 흔들림 100%, 암전 30% → 흔들림은 항상, 암전은 가끔.</td></tr>
+  </table>
+  <div class="box info">멀티에서도 뽑기는 <b>후원 받은 사람 컴퓨터에서 한 번만</b> 해요. 그래서 모두에게 똑같은 결과가 나와요.</div>
+</section>
+
+<!-- ───────── 5 효과 설정 ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">5</div><h2>효과 세부 설정</h2></div>
+  <p class="lead">모든 규칙이 함께 쓰는 <b>효과별 기본값</b>이에요. "이동 반전은 항상 10초로" 같은 걸 여기서 한 번에 바꿔요.</p>
+  <figure><img src="manual_img/ui_effects.jpg" alt=""><figcaption>효과마다 스위치, 조절값, 누구에게, 테스트 버튼이 있어요.</figcaption></figure>
+  <table>
+    <tr><th style="width:24%">항목</th><th>뜻</th></tr>
+    <tr><td><b>스위치</b></td><td>끄면 규칙에 들어 있어도 그 효과는 실행되지 않아요. 싫은 효과를 빼고 싶을 때 편해요.</td></tr>
+    <tr><td><b>지속 시간 · 세기 · 개수</b></td><td>효과마다 다른 조절값. 회색 글자는 기본값이에요.</td></tr>
+    <tr><td><b>누구에게</b></td><td><b>모두</b>: 모드를 깐 모든 사람 · <b>후원 받은 사람만</b> · <b>한 명 랜덤</b><br>(월드 효과는 가게 전체에 일어나서 이 칸이 없어요.)</td></tr>
+    <tr><td><b>▷ 테스트</b></td><td>게임이 켜져 있으면 그 효과를 바로 실행해 봐요. (솔로 또는 방장, 레벨 안에서)</td></tr>
+  </table>
+  <div class="box tip">규칙 안에서 ⚙ 로 바꾼 값이 있으면 그게 먼저예요. 순서: <b>규칙 안의 값 → 효과 설정 값 → 원래 기본값</b></div>
+
+</section>
+
+<section class="chap">
+  <div class="chap-h"><div class="n">6</div><h2>알림 · 실행 순서</h2></div>
+  <p class="lead">후원이 왔을 때 게임 화면에 뜨는 알림과, 후원이 몰릴 때의 순서를 정해요.</p>
+  <figure><img src="manual_img/ui_options.jpg" alt=""></figure>
+  <table>
+    <tr><th style="width:24%">항목</th><th>뜻</th></tr>
+    <tr><td><b>모드 켜기</b></td><td>끄면 후원이 와도 아무 일도 없어요. 방송 중 잠깐 쉬고 싶을 때.</td></tr>
+    <tr><td><b>알림 문구</b></td><td>게임 화면 위에 뜨는 글. <code>{user}</code> 후원자 · <code>{amount}</code> 금액 · <code>{effects}</code> 효과 이름 · <code>{message}</code> 후원 메시지<br>예) <code>{user}님 {amount}치즈 → {effects}</code> → "초록님 5000치즈 → 암전"</td></tr>
+    <tr><td><b>후원 사이 간격</b></td><td>후원이 한꺼번에 몰리면 이 간격(초)을 두고 하나씩 실행해요.</td></tr>
+    <tr><td><b>최대 대기 시간</b></td><td>메뉴나 로딩 화면일 때 온 후원은 게임에 들어갈 때까지 기다려요. 이 시간이 지나면 버려요.</td></tr>
+  </table>
+</section>
+
+<!-- ───────── 7 멀티 ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">7</div><h2>친구와 같이 하기 · 설정 공유</h2></div>
+  <p class="lead">멀티플레이에서도 그대로 돼요. 세 가지만 기억하세요.</p>
+  <div class="two">
+    <div class="card"><h4>① 모두 설치하기</h4><p>화면 효과(뒤집기, 암전 등)는 모드를 깐 사람에게만 보여요. 같이 하는 사람 전부 설치해 주세요. 월드 효과(물건 섞기 등)는 방장만 깔아도 모두에게 보여요.</p></div>
+    <div class="card"><h4>② 방송하는 사람만 주소 넣기</h4><p>여러 명이 함께 방송한다면 각자 자기 방송 주소를 넣어요. 누구에게 들어온 후원이든 모두에게 적용돼요.</p></div>
+  </div>
+  <div class="card" style="margin-bottom:10px"><h4>③ 규칙 맞추기</h4><p>효과는 <b>후원 받은 사람의 규칙</b>으로 정해져요. 같이 방송하는 사람끼리 규칙을 똑같이 맞추려면 아래처럼 공유하세요.</p></div>
+  <figure><img src="manual_img/ui_share.jpg" alt=""><figcaption>공유 화면</figcaption></figure>
+  <ol class="steps">
+    <li>규칙을 만든 사람이 <span class="ui">공유 코드 복사</span>를 눌러요. 긴 글자가 복사돼요.</li>
+    <li>디스코드나 카톡으로 친구에게 보내요.</li>
+    <li>친구는 받은 코드를 <b>받은 코드 불러오기</b> 칸에 붙여넣고 <span class="ui">불러오기</span>. 끝!</li>
+  </ol>
+  <div class="box info">채널 주소는 공유 코드에 들어가지 않아요. 안심하고 보내도 돼요. 파일로 주고받고 싶다면 <b>파일로 내보내기 / 파일 불러오기</b>를 쓰세요. 백업용으로도 좋아요.</div>
+
+</section>
+
+<section class="chap">
+  <div class="chap-h"><div class="n">8</div><h2>게임 안 F8 메뉴</h2></div>
+  <p>게임 중에 <kbd>F8</kbd> 을 누르면 작은 메뉴가 열려요. <kbd>↑</kbd><kbd>↓</kbd> 로 고르고 <kbd>Enter</kbd> 로 실행, 다시 <kbd>F8</kbd> 로 닫아요.</p>
+  <table>
+    <tr><th style="width:30%">보이는 것 · 할 수 있는 것</th><th>설명</th></tr>
+    <tr><td>치지직 상태</td><td>"연결됨"과 채널 이름이 보이면 정상. 마지막으로 받은 후원도 보여요.</td></tr>
+    <tr><td>멀티 역할</td><td>솔로 / 방장 / 참가자</td></tr>
+    <tr><td>금액 시뮬레이션</td><td>"5,000치즈 후원이 왔다면?"을 바로 실행</td></tr>
+    <tr><td>효과 하나씩 실행</td><td>모든 효과를 하나씩 눌러 볼 수 있어요</td></tr>
+    <tr><td>효과 끄기 · 다시 연결</td><td>걸린 지속 효과를 바로 풀기, 치지직 다시 연결</td></tr>
+  </table>
+</section>
+
+<!-- ───────── 9 효과 도감 ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">9</div><h2>효과 도감</h2></div>
+  <p class="lead">고를 수 있는 효과 38종이에요. 사진은 실제 게임에서 효과를 하나씩 실행해서 찍은 장면이에요.</p>
+  <div class="legend">
+    <span><span class="kind k-timed">지속</span> 정해진 시간 동안</span>
+    <span><span class="kind k-inst">즉발</span> 한 번 펑</span>
+    <span><span class="kind k-world">월드</span> 가게 전체 · 세이브에 남음</span>
+    <span>🎮 직접 해 봐야 느껴짐</span>
+    <span style="color:var(--o)">✋ 조건이 맞아야 일어남</span>
+  </div>
+<h3 class="grp"><span>지속 효과</span><em>22종</em></h3><p class="gdesc">내 화면·조작에 정해진 시간 동안 걸려요. 같은 효과가 또 오면 시간이 늘어나요. 효과 설정의 '누구에게'로 모두 / 방송하는 사람만 / 한 명 랜덤을 고를 수 있어요.</p><div class="fxgrid"><div class="fx"><div class="pic"><img src="manual_img/fx_invert_move.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>이동 반전</b><code>invert_move</code></div>
+<p>W 를 누르면 뒤로, A 를 누르면 오른쪽으로! 앞뒤·좌우가 뒤바뀌어요.</p><div class="def">기본 · 지속 시간 15초</div><div class="tip">움직여 봐야 느껴져요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-feel"><span>🎮</span>직접 해 봐야 느껴지는 효과</div><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>시점 반전</b><code>invert_look</code></div>
+<p>마우스를 위로 올리면 아래를 봐요. 시점 방향이 반대가 돼요.</p><div class="def">기본 · 지속 시간 15초</div><div class="tip">마우스를 움직여 봐야 느껴져요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_slow.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>느려짐</b><code>slow</code></div>
+<p>발에 모래주머니를 단 것처럼 느릿느릿 걸어요.</p><div class="def">기본 · 지속 시간 15초 · 속도 배율 0.35배</div><div class="tip">움직여 봐야 느껴져요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_fast.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>폭주</b><code>fast</code></div>
+<p>너무 빨라서 원하는 자리에 서기가 힘들어요.</p><div class="def">기본 · 지속 시간 15초 · 속도 배율 2.8배</div><div class="tip">움직여 봐야 느껴져요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_low_gravity.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>저중력</b><code>low_gravity</code></div>
+<p>달에 온 것처럼 둥실. 점프가 아주 높아져요.</p><div class="def">기본 · 지속 시간 20초 · 중력 배율 0.2배 · 점프 배율 2.5배</div><div class="tip">점프해 봐야 느껴져요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_jumpy.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>강제 점프</b><code>jumpy</code></div>
+<p>가만히 있어도 혼자 콩콩 뛰어요.</p><div class="def">기본 · 지속 시간 12초 · 점프 간격 0.7초</div><div class="tip">바닥에 서 있을 때 뛰어요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-feel"><span>🎮</span>직접 해 봐야 느껴지는 효과</div><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>점프 금지</b><code>no_jump</code></div>
+<p>점프 키를 눌러도 안 뛰어요.</p><div class="def">기본 · 지속 시간 20초</div><div class="tip">점프해 봐야 느껴져요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_freeze.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>얼음</b><code>freeze</code></div>
+<p>꽁꽁 얼어서 한동안 못 움직여요.</p><div class="def">기본 · 지속 시간 5초</div><div class="tip">짧게 쓰는 게 재밌어요 (기본 5초).</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_spin.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>빙글빙글</b><code>spin</code></div>
+<p>화면이 혼자 빙글빙글 돌아가요.</p><div class="def">기본 · 지속 시간 6초 · 회전 속도 300도/초</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_drunk.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>만취</b><code>drunk</code></div>
+<p>화면이 술 취한 듯 일렁이고 걸음도 비틀거려요.</p><div class="def">기본 · 지속 시간 15초 · 세기 1</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_shake.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>화면 흔들림</b><code>shake</code></div>
+<p>지진 난 것처럼 화면이 덜덜 흔들려요.</p><div class="def">기본 · 지속 시간 6초 · 세기 0.9</div><div class="tip">다른 효과와 같이 쓰면 분위기가 살아요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_fisheye.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>어안 렌즈</b><code>fisheye</code></div>
+<p>시야가 엄청 넓어져서 모든 게 휘어 보여요.</p><div class="def">기본 · 지속 시간 15초 · 시야각 140도</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_zoom.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>망원경</b><code>zoom</code></div>
+<p>망원경으로 보듯 확대돼서 주변이 안 보여요.</p><div class="def">기본 · 지속 시간 15초 · 시야각 18도</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_flip.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>화면 뒤집기</b><code>flip</code></div>
+<p>화면이 거꾸로 뒤집혀요.</p><div class="def">기본 · 지속 시간 12초 · 각도 180도</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_sensitivity.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>감도 폭주</b><code>sensitivity</code></div>
+<p>마우스를 살짝만 움직여도 휙휙 돌아가요.</p><div class="def">기본 · 지속 시간 15초 · 감도 배율 6배</div><div class="tip">마우스를 움직여 봐야 느껴져요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_tiny.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>꼬마</b><code>tiny</code></div>
+<p>키가 작아져서 선반 위가 안 보여요.</p><div class="def">기본 · 지속 시간 20초 · 눈높이 0.7m</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-need"><span>✋</span>조건이 맞을 때 일어나는 효과</div><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>한 손</b><code>one_hand</code></div>
+<p>한 번에 물건을 1개밖에 못 들어요.</p><div class="def">기본 · 지속 시간 30초 · 들 수 있는 개수 1개</div><div class="tip need">필요: 효과 중에 물건을 새로 집을 때 걸려요. 오른쪽 아래 숫자는 그대로라 화면으로는 잘 안 보여요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_darkness.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>암전</b><code>darkness</code></div>
+<p>불이 꺼진 것처럼 화면이 거의 깜깜해져요.</p><div class="def">기본 · 지속 시간 8초 · 어둡기 0.93</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_tunnel.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>터널 시야</b><code>tunnel</code></div>
+<p>가운데 동그란 부분만 보여요.</p><div class="def">기본 · 지속 시간 15초 · 보이는 크기 0.35</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-feel"><span>🎮</span>직접 해 봐야 느껴지는 효과</div><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>소음</b><code>sound_spam</code></div>
+<p>게임 효과음이 정신없이 마구 울려요.</p><div class="def">기본 · 지속 시간 8초 · 간격 0.2초 · 음량 1</div><div class="tip">소리만 나는 효과예요. 방송 소리로 확인하세요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_hide_hud.jpg" alt=""><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>HUD 숨김</b><code>hide_hud</code></div>
+<p>정리율, 재화, 손 표시 같은 게임 UI가 사라져요.</p><div class="def">기본 · 지속 시간 20초</div><div class="tip">튜토리얼 목표 창과 후원 알림은 남아요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-feel"><span>🎮</span>직접 해 봐야 느껴지는 효과</div><span class="kind k-timed">지속</span></div>
+<div class="body"><div class="t"><b>시간 왜곡 (실험적)</b><code>timescale</code></div>
+<p>게임 시간이 느려지거나 빨라져요. (실험적)</p><div class="def">기본 · 지속 시간 8초 · 시간 배율 0.4배</div><div class="tip">멀티에서는 사람마다 어긋날 수 있어요.</div></div></div></div>
+<h3 class="grp newpage"><span>즉발 효과</span><em>9종</em></h3><p class="gdesc">한 번 펑! 하고 끝나요. 지속 효과처럼 '누구에게'를 고를 수 있어요.</p><div class="fxgrid"><div class="fx"><div class="pic"><img src="manual_img/fx_snow_screen.jpg" alt=""><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>눈 범벅</b><code>snow_screen</code></div>
+<p>화면에 눈뭉치가 철퍼덕! 앞이 가려져요.</p><div class="def">기본 · 횟수 3번 · 간격 0.5초</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_snowballs.jpg" alt=""><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>눈덩이 세례</b><code>snowballs</code></div>
+<p>사방에서 눈덩이가 날아와요.</p><div class="def">기본 · 개수 10개 · 간격 0.25초 · 날아오는 거리 2.5m</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-need"><span>✋</span>조건이 맞을 때 일어나는 효과</div><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>전부 떨어뜨리기</b><code>drop_all</code></div>
+<p>들고 있던 물건을 전부 툭 떨어뜨려요.</p><div class="def">기본 · 조절값 없음</div><div class="tip need">필요: 손에 물건을 들고 있을 때만 일어나요. 빈손이면 아무 일도 없어요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-need"><span>✋</span>조건이 맞을 때 일어나는 효과</div><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>전부 던지기</b><code>throw_all</code></div>
+<p>들고 있던 물건을 앞으로 하나씩 휙휙 던져요.</p><div class="def">기본 · 간격 0.2초 · 던지는 힘 1</div><div class="tip need">필요: 손에 물건을 들고 있을 때만 일어나요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_teleport_start.jpg" alt=""><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>시작 지점으로</b><code>teleport_start</code></div>
+<p>레벨 시작 위치로 순간이동해요.</p><div class="def">기본 · 조절값 없음</div><div class="tip">이미 시작 지점 근처면 차이가 작아요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_confetti.jpg" alt=""><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>색종이</b><code>confetti</code></div>
+<p>색종이가 펑펑 쏟아져요. 축하용으로도 좋아요.</p><div class="def">기본 · 지속 시간 6초 · 양 1배</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_indoor_snow.jpg" alt=""><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>실내 눈</b><code>indoor_snow</code></div>
+<p>가게 안에 눈이 내려요.</p><div class="def">기본 · 조절값 없음</div><div class="tip">스노우글로브가 있는 레벨에서만 돼요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_skill.jpg" alt=""><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>스킬 발동</b><code>skill</code></div>
+<p>게임 스킬 하나를 바로 써요. 기본은 통찰(Insight).</p><div class="def">기본 · 스킬 Insight (통찰)</div><div class="tip">스킬마다 게임이 정한 사용 조건이 있어요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-need"><span>✋</span>조건이 맞을 때 일어나는 효과</div><span class="kind k-inst">즉발</span></div>
+<div class="body"><div class="t"><b>손에 든 것 자동 정리</b><code>auto_place</code></div>
+<p>들고 있는 물건을 알아서 제자리에 넣어 줘요. (도움)</p><div class="def">기본 · 조절값 없음</div><div class="tip need">필요: 손에 물건을 들고 있을 때만 일어나요.</div></div></div></div>
+<h3 class="grp newpage"><span>월드 효과</span><em>7종</em></h3><p class="gdesc">가게 전체에 한 번 일어나고 모두에게 똑같이 보여요. 물건 위치와 재화가 실제 세이브에 남아요.</p><div class="fxgrid"><div class="fx"><div class="pic"><img src="manual_img/fx_reshuffle.jpg" alt=""><span class="kind k-world">월드</span></div>
+<div class="body"><div class="t"><b>전부 다시 섞기</b><code>reshuffle</code></div>
+<p>가게 전체를 처음처럼 다시 어지럽혀요. 가장 강한 방해예요.</p><div class="def">기본 · 조절값 없음</div><div class="tip">튜토리얼 중에는 게임이 막아요. 효과 설정에서 &#x27;튜토리얼 중에도 실행&#x27;을 켜면 돼요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-need"><span>✋</span>조건이 맞을 때 일어나는 효과</div><span class="kind k-world">월드</span></div>
+<div class="body"><div class="t"><b>잘못 놓인 것 흩뿌리기</b><code>scatter_misplaced</code></div>
+<p>엉뚱한 칸에 들어간 물건을 바닥에 흩뿌려요.</p><div class="def">기본 · 조절값 없음</div><div class="tip need">필요: 잘못 넣은 물건이 있어야 변화가 보여요. 튜토리얼 중에는 막혀요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_untidy.jpg" alt=""><span class="kind k-world">월드</span></div>
+<div class="body"><div class="t"><b>정리한 물건 꺼내기</b><code>untidy</code></div>
+<p>정리해 둔 물건을 꺼내서 바닥에 흩뿌려요.</p><div class="def">기본 · 꺼낼 개수 15개</div><div class="tip">정리된 물건이 있어야 해요. 튜토리얼 중에는 막혀요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_item_quake.jpg" alt=""><span class="kind k-world">월드</span></div>
+<div class="body"><div class="t"><b>물건 들썩 (실험적)</b><code>item_quake</code></div>
+<p>주변 바닥의 물건들이 들썩 튀어 올라요. (실험적)</p><div class="def">기본 · 범위 6m · 세기 3 · 최대 개수 60개</div><div class="tip">주변 바닥에 물건이 있어야 해요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-need"><span>✋</span>조건이 맞을 때 일어나는 효과</div><span class="kind k-world">월드</span></div>
+<div class="body"><div class="t"><b>돈 변경</b><code>money</code></div>
+<p>가게 재화를 빼거나(음수) 더해요.</p><div class="def">기본 · 금액 -50</div><div class="tip need">필요: 0 아래로는 안 내려가요. 재화가 0이면 빼기는 티가 안 나요.</div></div></div>
+<div class="fx"><div class="pic"><div class="ph ph-need"><span>✋</span>조건이 맞을 때 일어나는 효과</div><span class="kind k-world">월드</span></div>
+<div class="body"><div class="t"><b>고양이 호출</b><code>cat_help</code></div>
+<p>가게 고양이가 와서 정리를 도와줘요. (도움)</p><div class="def">기본 · 조절값 없음</div><div class="tip need">필요: 고양이가 등장한 진행 단계에서만 돼요.</div></div></div>
+<div class="fx"><div class="pic"><img src="manual_img/fx_tidy_help.jpg" alt=""><span class="kind k-world">월드</span></div>
+<div class="body"><div class="t"><b>정리 도우미</b><code>tidy_help</code></div>
+<p>가까운 물건 몇 개를 제자리에 쏙 정리해 줘요. (도움)</p><div class="def">기본 · 정리할 개수 10개</div><div class="tip">구원 후원용으로 좋아요.</div></div></div></div>
+
+  <div class="box warn" style="margin-top:16px"><b class="h">월드 효과는 세이브에 남아요</b>
+  섞이거나 꺼내진 물건, 바뀐 재화는 되돌아오지 않아요. 방해만 있으면 지치니까 <b>정리 도우미 · 손에 든 것 자동 정리 · 고양이 호출</b> 같은 도움 효과로 "구원 후원" 규칙을 만들어 보세요.</div>
+</section>
+
+<!-- ───────── 10 FAQ ───────── -->
+<section class="chap">
+  <div class="chap-h"><div class="n">10</div><h2>자주 묻는 질문</h2></div>
+  <dl class="qa">
+    <div><dt>후원이 왔는데 아무 일도 없어요.</dt><dd>순서대로 확인해 보세요. ① F8 메뉴에 "연결됨"이 보이나요? ② 그 후원 종류(채팅/영상 등)에 체크했나요? ③ 그 금액에 맞는 규칙이 있고 켜져 있나요? ④ "모드 켜기"가 켜져 있나요? ⑤ 메뉴 화면이었다면 게임에 들어가는 순간 실행돼요.</dd></div>
+    <div><dt>떨어뜨리기 · 던지기를 했는데 아무 변화가 없어요.</dt><dd>손에 물건을 들고 있을 때만 일어나는 효과예요. 빈손이면 그냥 지나가요.</dd></div>
+    <div><dt>섞기 · 꺼내기가 안 돼요.</dt><dd>튜토리얼 중에는 게임이 막아요. 효과 설정에서 그 효과의 "튜토리얼 중에도 실행"을 켜 주세요. 꺼내기는 정리해 둔 물건이 있어야 해요.</dd></div>
+    <div><dt>게임 창을 내렸더니 효과가 안 나왔어요.</dt><dd>게임 창이 비활성 상태면 효과가 대기해요. 게임 창으로 돌아오면 이어서 실행돼요.</dd></div>
+    <div><dt>친구 화면에는 효과가 안 보인대요.</dt><dd>친구도 모드를 설치했는지, 그 효과의 "누구에게"가 "후원 받은 사람만"으로 되어 있지 않은지 확인하세요.</dd></div>
+    <div><dt>채널 확인이 실패해요.</dt><dd>주소에 32자리 채널 ID가 있는지 확인하세요. 성인·권한 방송은 지원하지 않아요. 한 번도 방송한 적 없는 채널은 방송을 한 번 켜면 연결돼요.</dd></div>
+    <div><dt>설치가 안 돼요.</dt><dd>게임을 완전히 끄고 다시 해 보세요. 게임 폴더에 <code>TidyUp.exe</code> 가 있어야 해요.</dd></div>
+    <div><dt>규칙을 망쳤어요. 처음으로 돌리고 싶어요.</dt><dd>공유 화면의 <b>기본값으로 되돌리기</b>를 누르면 처음 상태로 돌아가요.</dd></div>
+  </dl>
+  <div class="foot">
+    파일 위치 — 설정: <code>게임폴더\BepInEx\config\ChzzkChaos.settings.json</code> · 채널: <code>so0420.tidyup.chzzkchaos.cfg</code> · 로그: <code>게임폴더\BepInEx\LogOutput.log</code><br>
+    ChzzkChaos는 개인이 만든 비공식 팬 모드예요. 게임 업데이트 후 동작이 달라질 수 있어요.
+  </div>
+</section>
+
+</div>
+</body>
+</html>

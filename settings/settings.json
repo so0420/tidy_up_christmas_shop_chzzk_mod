@@ -1,0 +1,470 @@
+{
+  "_help": [
+    "이 파일을 수정하면 게임이 pollSeconds 초마다 다시 읽어 바로 반영합니다.",
+    "rules: 후원 금액(min~max, max=null 이면 상한 없음)에 맞는 규칙의 effects 를 실행. pick=all(전부) | random(weight 비율로 count 개 뽑기).",
+    "확률: effects 항목에 weight(가중치, 기본 1) 또는 chance(0~100%) 를 적는다. 규칙에 chance 를 주면 규칙 자체가 그 확률로만 실행.",
+    "묶음: {\"label\":\"이름\", \"weight\":10, \"effects\":[...]} 처럼 여러 효과를 한 번에 뽑는다. effects 가 비어 있으면 꽝.",
+    "matchMode: highest(맞는 규칙 중 min 이 가장 큰 것 하나) | all(맞는 규칙 전부).",
+    "규칙에 keyword 를 넣으면 후원 메시지에 그 글자가 있을 때만 맞습니다.",
+    "effects: 효과별 기본값. 규칙의 effects 항목에 같은 키를 적으면 그 규칙에서만 덮어씁니다.",
+    "target: all(모드 설치한 전원) | self(후원 받은 사람만) | random(한 명 랜덤). 월드 효과(scope=world)는 호스트가 한 번 실행합니다.",
+    "test: nonce 숫자를 바꾸면 테스트 실행. effect 가 있으면 그 효과 하나, 없으면 amount 금액 후원으로 처리 (솔로/호스트에서만 실행)."
+  ],
+  "version": 1,
+  "enabled": true,
+  "pollSeconds": 5,
+  "matchMode": "highest",
+  "alert": {
+    "enabled": true,
+    "seconds": 6,
+    "format": "{user}님 {amount}치즈 → {effects}",
+    "showMessage": true
+  },
+  "queue": {
+    "gapSeconds": 1.5,
+    "maxHoldSeconds": 600
+  },
+  "test": {
+    "nonce": 4,
+    "effect": "",
+    "amount": 1000,
+    "user": "테스트",
+    "text": "테스트 후원"
+  },
+  "rules": [
+    {
+      "name": "가벼운 장난",
+      "enabled": true,
+      "min": 1000,
+      "max": 1999,
+      "pick": "random",
+      "effects": [
+        {
+          "id": "snow_screen"
+        },
+        {
+          "id": "shake"
+        },
+        {
+          "id": "sound_spam"
+        },
+        {
+          "id": "fisheye"
+        }
+      ]
+    },
+    {
+      "name": "조작 방해",
+      "enabled": true,
+      "min": 2000,
+      "max": 4999,
+      "pick": "random",
+      "effects": [
+        {
+          "id": "invert_move"
+        },
+        {
+          "id": "invert_look"
+        },
+        {
+          "id": "slow"
+        },
+        {
+          "id": "jumpy"
+        },
+        {
+          "id": "drunk"
+        },
+        {
+          "id": "spin"
+        },
+        {
+          "id": "zoom"
+        },
+        {
+          "id": "snowballs"
+        }
+      ]
+    },
+    {
+      "name": "큰 방해",
+      "enabled": true,
+      "min": 5000,
+      "max": 9999,
+      "pick": "random",
+      "effects": [
+        {
+          "id": "drop_all"
+        },
+        {
+          "id": "throw_all"
+        },
+        {
+          "id": "flip"
+        },
+        {
+          "id": "darkness"
+        },
+        {
+          "id": "freeze"
+        },
+        {
+          "id": "tiny"
+        },
+        {
+          "id": "one_hand"
+        },
+        {
+          "id": "teleport_start"
+        }
+      ]
+    },
+    {
+      "name": "정리한 물건 꺼내기",
+      "enabled": true,
+      "min": 10000,
+      "max": 29999,
+      "pick": "all",
+      "effects": [
+        {
+          "id": "untidy"
+        },
+        {
+          "id": "shake"
+        }
+      ]
+    },
+    {
+      "name": "대량 꺼내기 (10% 대박)",
+      "enabled": true,
+      "min": 30000,
+      "max": 49999,
+      "pick": "random",
+      "effects": [
+        {
+          "label": "대량 꺼내기",
+          "weight": 90,
+          "effects": [
+            {
+              "id": "untidy",
+              "count": 40
+            },
+            {
+              "id": "scatter_misplaced"
+            },
+            {
+              "id": "shake"
+            }
+          ]
+        },
+        {
+          "label": "대박! 전부 섞기",
+          "weight": 10,
+          "effects": [
+            {
+              "id": "reshuffle"
+            },
+            {
+              "id": "shake"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "전부 다시 섞기",
+      "enabled": true,
+      "min": 50000,
+      "max": null,
+      "pick": "all",
+      "effects": [
+        {
+          "id": "reshuffle"
+        },
+        {
+          "id": "shake"
+        }
+      ]
+    }
+  ],
+  "effects": {
+    "invert_move": {
+      "label": "이동 반전",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15
+    },
+    "invert_look": {
+      "label": "시점 반전",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15
+    },
+    "slow": {
+      "label": "느려짐",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15,
+      "mult": 0.35
+    },
+    "fast": {
+      "label": "폭주",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15,
+      "mult": 2.8
+    },
+    "low_gravity": {
+      "label": "저중력",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 20,
+      "gravityMult": 0.2,
+      "jumpMult": 2.5
+    },
+    "jumpy": {
+      "label": "강제 점프",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 12,
+      "interval": 0.7
+    },
+    "no_jump": {
+      "label": "점프 금지",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 20
+    },
+    "freeze": {
+      "label": "얼음",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 5
+    },
+    "spin": {
+      "label": "빙글빙글",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 6,
+      "speed": 300
+    },
+    "drunk": {
+      "label": "만취",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15,
+      "strength": 1
+    },
+    "shake": {
+      "label": "화면 흔들림",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 6,
+      "strength": 0.9
+    },
+    "fisheye": {
+      "label": "어안 렌즈",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15,
+      "fov": 140
+    },
+    "zoom": {
+      "label": "망원경",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15,
+      "fov": 18
+    },
+    "flip": {
+      "label": "화면 뒤집기",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 12,
+      "angle": 180
+    },
+    "sensitivity": {
+      "label": "감도 폭주",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15,
+      "mult": 6
+    },
+    "tiny": {
+      "label": "꼬마",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 20,
+      "height": 0.7
+    },
+    "one_hand": {
+      "label": "한 손",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 30,
+      "capacity": 1
+    },
+    "darkness": {
+      "label": "암전",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 8,
+      "alpha": 0.93
+    },
+    "tunnel": {
+      "label": "터널 시야",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 15,
+      "size": 0.35
+    },
+    "sound_spam": {
+      "label": "소음",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 8,
+      "interval": 0.2,
+      "volume": 1
+    },
+    "hide_hud": {
+      "label": "HUD 숨김",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 20
+    },
+    "timescale": {
+      "label": "시간 왜곡 (실험적)",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "duration": 8,
+      "scale": 0.4
+    },
+    "snow_screen": {
+      "label": "눈 범벅",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "count": 3,
+      "interval": 0.5
+    },
+    "snowballs": {
+      "label": "눈덩이 세례",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "count": 10,
+      "interval": 0.25,
+      "distance": 2.5
+    },
+    "drop_all": {
+      "label": "전부 떨어뜨리기",
+      "enabled": true,
+      "scope": "local",
+      "target": "all"
+    },
+    "throw_all": {
+      "label": "전부 던지기",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "interval": 0.2,
+      "charge": 1
+    },
+    "teleport_start": {
+      "label": "시작 지점으로",
+      "enabled": true,
+      "scope": "local",
+      "target": "all"
+    },
+    "confetti": {
+      "label": "색종이",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "seconds": 6,
+      "density": 1
+    },
+    "indoor_snow": {
+      "label": "실내 눈",
+      "enabled": true,
+      "scope": "local",
+      "target": "all"
+    },
+    "skill": {
+      "label": "스킬 발동",
+      "enabled": true,
+      "scope": "local",
+      "target": "all",
+      "skill": "Insight"
+    },
+    "auto_place": {
+      "label": "손에 든 것 자동 정리",
+      "enabled": true,
+      "scope": "local",
+      "target": "all"
+    },
+    "reshuffle": {
+      "label": "전부 다시 섞기",
+      "enabled": true,
+      "scope": "world"
+    },
+    "scatter_misplaced": {
+      "label": "잘못 놓인 것 흩뿌리기",
+      "enabled": true,
+      "scope": "world"
+    },
+    "untidy": {
+      "label": "정리한 물건 꺼내기",
+      "enabled": true,
+      "scope": "world",
+      "count": 15
+    },
+    "item_quake": {
+      "label": "물건 들썩 (실험적)",
+      "enabled": true,
+      "scope": "world",
+      "radius": 6,
+      "strength": 3,
+      "max": 60
+    },
+    "money": {
+      "label": "돈 변경",
+      "enabled": true,
+      "scope": "world",
+      "amount": -50
+    },
+    "cat_help": {
+      "label": "고양이 호출",
+      "enabled": true,
+      "scope": "world"
+    },
+    "tidy_help": {
+      "label": "정리 도우미 (N개 자동 정리)",
+      "enabled": true,
+      "scope": "world",
+      "count": 10
+    }
+  }
+}

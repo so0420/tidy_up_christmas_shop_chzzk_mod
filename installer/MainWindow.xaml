@@ -1,0 +1,849 @@
+<Window x:Class="ChzzkChaosInstaller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:ChzzkChaosInstaller"
+        Title="ChzzkChaos 설치기" Width="1180" Height="760" MinWidth="1000" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource Bg}"
+        FontFamily="Segoe UI, Malgun Gothic" FontSize="13" Foreground="{StaticResource Ink}"
+        Icon="assets/icon.ico" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+
+        <!-- 효과 파라미터 하나 -->
+        <DataTemplate DataType="{x:Type local:ParamVM}">
+            <StackPanel Orientation="Horizontal" Margin="0,0,20,8">
+                <TextBlock Text="{Binding Label}" Style="{StaticResource Label}" Margin="0,0,8,0"/>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsNum, Converter={StaticResource BoolVis}}">
+                    <TextBox Style="{StaticResource NumBox}" Width="76" Text="{Binding Text, UpdateSourceTrigger=LostFocus}" Tag="{Binding Placeholder}"/>
+                    <TextBlock Text="{Binding Unit}" Foreground="{StaticResource Sub}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding BoolValue}" Visibility="{Binding IsBool, Converter={StaticResource BoolVis}}"/>
+                <ComboBox Width="190" ItemsSource="{Binding Options}" SelectedItem="{Binding SelectValue}" DisplayMemberPath="Label"
+                          Visibility="{Binding IsSelect, Converter={StaticResource BoolVis}}"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- 효과 고르기 목록의 한 줄 -->
+        <DataTemplate x:Key="EffectItem" DataType="{x:Type local:EffectInfo}">
+            <StackPanel Orientation="Horizontal" ToolTip="{Binding Desc}">
+                <TextBlock Text="{Binding Label}"/>
+                <TextBlock Text="{Binding KindLabel}" Foreground="{StaticResource Faint}" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- 규칙 안의 항목 (효과 / 묶음 / 꽝). 묶음 안에서 다시 쓰인다. -->
+        <DataTemplate DataType="{x:Type local:EntryVM}">
+            <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="12,9" Margin="0,0,0,8">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Chip}" Margin="0,0,8,0" MinWidth="38">
+                            <TextBlock Text="{Binding Badge}" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource Sub}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ComboBox Grid.Column="1" MaxWidth="320" MinWidth="120" HorizontalAlignment="Stretch" ItemsSource="{Binding AllEffects}" SelectedItem="{Binding Effect}"
+                                  ItemTemplate="{StaticResource EffectItem}" Visibility="{Binding IsEffect, Converter={StaticResource BoolVis}}"/>
+                        <TextBox Grid.Column="1" MaxWidth="320" MinWidth="120" HorizontalAlignment="Stretch" Text="{Binding Label, UpdateSourceTrigger=LostFocus}" Tag="묶음 이름 (알림에 표시)"
+                                 FontWeight="SemiBold" Visibility="{Binding IsBundle, Converter={StaticResource BoolVis}}"/>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="10,0,4,0">
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding ShowWeight, Converter={StaticResource BoolVis}}"
+                                        ToolTip="뽑힐 비율입니다. 숫자끼리의 비율로 계산되므로 합이 100이 아니어도 됩니다.">
+                                <TextBlock Text="가중치" Style="{StaticResource Label}" FontSize="11.5" Margin="0,0,6,0"/>
+                                <TextBox Style="{StaticResource NumBox}" Width="54" Text="{Binding Weight, UpdateSourceTrigger=LostFocus}" Tag="1"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Visibility="{Binding ShowChance, Converter={StaticResource BoolVis}}"
+                                        ToolTip="이 항목이 실행될 확률(%)입니다. 비우면 항상 실행됩니다.">
+                                <TextBlock Text="확률" Style="{StaticResource Label}" FontSize="11.5" Margin="0,0,6,0"/>
+                                <TextBox Style="{StaticResource NumBox}" Width="54" Text="{Binding Chance, UpdateSourceTrigger=LostFocus}" Tag="100"/>
+                                <TextBlock Text="%" Foreground="{StaticResource Sub}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                            </StackPanel>
+                            <Border Style="{StaticResource Chip}" Background="{StaticResource AccentSoft}" Margin="8,0,0,0" MinWidth="54">
+                                <TextBlock Text="{Binding Percent}" FontWeight="SemiBold" Foreground="{StaticResource AccentPressed}" HorizontalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="3" Orientation="Horizontal">
+                            <Button Style="{StaticResource Icon}" Content="&#xE713;" Command="{Binding ToggleCmd}" ToolTip="세부 설정 (지속 시간 등)"
+                                    Visibility="{Binding IsEffect, Converter={StaticResource BoolVis}}"/>
+                            <Button Style="{StaticResource Icon}" Content="&#xE74D;" Command="{Binding RemoveCmd}" ToolTip="빼기"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="{Binding UnknownId}" Foreground="{StaticResource Danger}" Margin="0,6,0,0"
+                               Visibility="{Binding UnknownId, Converter={StaticResource EmptyVis}}"/>
+                    <TextBlock Text="{Binding DetailHint}" Style="{StaticResource Hint}" Margin="52,6,0,0">
+                        <TextBlock.Visibility>
+                            <MultiBinding>
+                                <MultiBinding.Converter>
+                                    <local:HintVisConverter/>
+                                </MultiBinding.Converter>
+                                <Binding Path="DetailHint"/>
+                                <Binding Path="Expanded"/>
+                            </MultiBinding>
+                        </TextBlock.Visibility>
+                    </TextBlock>
+
+                    <!-- 세부 설정 -->
+                    <Border Background="{StaticResource Bg}" CornerRadius="8" Padding="14,12,14,4" Margin="0,10,0,0"
+                            Visibility="{Binding Expanded, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Desc}" Style="{StaticResource SubText}" Margin="0,0,0,10"/>
+                            <ItemsControl ItemsSource="{Binding Params}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding IsLocalEffect, Converter={StaticResource BoolVis}}">
+                                <TextBlock Text="누구에게" Style="{StaticResource Label}" Margin="0,0,8,0"/>
+                                <ComboBox Width="220" ItemsSource="{Binding TargetChoices}" SelectedItem="{Binding Target}" DisplayMemberPath="Label"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                       Text="비워 둔 칸은 '효과 설정' 화면의 값을 씁니다. 여기 적은 값은 이 규칙에서만 쓰입니다."/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 묶음 내용 -->
+                    <Border Margin="14,10,0,0" BorderThickness="2,0,0,0" BorderBrush="{StaticResource AccentSoft2}" Padding="14,0,0,0"
+                            Visibility="{Binding IsBundle, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SubText}" Margin="0,0,0,8" Visibility="{Binding IsNone, Converter={StaticResource BoolVis}}"
+                                       Text="꽝 — 뽑히면 아무 효과 없이 알림에 이름만 뜹니다."/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Visibility="{Binding HasChildren, Converter={StaticResource BoolVis}}"
+                                       Text="이 묶음이 뽑히면 아래 효과가 함께 실행됩니다."/>
+                            <ItemsControl ItemsSource="{Binding Children}"/>
+                            <Button Style="{StaticResource Ghost}" HorizontalAlignment="Left" Command="{Binding AddChildCmd}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="묶음에 효과 추가"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!-- 효과 설정 화면의 효과 하나 -->
+        <DataTemplate DataType="{x:Type local:EffectSettingVM}">
+            <Border Style="{StaticResource CardBox}" Padding="18,14" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" ToolTip="끄면 규칙에 있어도 실행되지 않습니다" Margin="0,0,12,0"/>
+                        <StackPanel Grid.Column="1">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Label}" Style="{StaticResource H2}" FontSize="14"/>
+                                <TextBlock Text="{Binding Info.Id}" Foreground="{StaticResource Faint}" FontSize="11.5" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Chip}" Background="{StaticResource WarnSoft}" Margin="8,0,0,0"
+                                        Visibility="{Binding Changed, Converter={StaticResource BoolVis}}">
+                                    <TextBlock Text="바꿈" FontSize="11" Foreground="{StaticResource Warn}" FontWeight="SemiBold"/>
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Desc}" Style="{StaticResource SubText}" Margin="0,2,0,0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Style="{StaticResource Ghost}" Content="기본값으로" Command="{Binding ResetCmd}"
+                                    Visibility="{Binding Changed, Converter={StaticResource BoolVis}}"/>
+                            <Button Style="{StaticResource Ghost}" Command="{Binding TestCmd}" ToolTip="켜져 있는 게임에서 이 효과를 바로 실행합니다">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="테스트"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <WrapPanel Margin="48,12,0,0">
+                        <ItemsControl ItemsSource="{Binding Params}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Visibility="{Binding IsLocal, Converter={StaticResource BoolVis}}">
+                            <TextBlock Text="누구에게" Style="{StaticResource Label}" Margin="0,0,8,0"/>
+                            <ComboBox Width="210" ItemsSource="{Binding TargetChoices}" SelectedItem="{Binding Target}" DisplayMemberPath="Label"/>
+                        </StackPanel>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <Style x:Key="PageScroll" TargetType="ScrollViewer">
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+        </Style>
+        <Style x:Key="PageBody" TargetType="StackPanel">
+            <Setter Property="Margin" Value="36,30,36,30"/>
+            <Setter Property="MaxWidth" Value="900"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        </Style>
+        <Style x:Key="PageTitle" TargetType="StackPanel">
+            <Setter Property="Margin" Value="0,0,0,20"/>
+        </Style>
+
+        <Style x:Key="RuleItem" TargetType="ListBoxItem">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="b" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10"
+                                Padding="14,10" Margin="0,0,0,6">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource AccentSoft}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="214"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ================= 사이드바 ================= -->
+        <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="16,20,16,16">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,24">
+                    <Image Source="assets/logo.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="ChzzkChaos" FontSize="17" FontWeight="Bold"/>
+                        <TextBlock Text="치지직 후원 방해 모드" FontSize="11.5" Foreground="{StaticResource Sub}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border CornerRadius="10" Padding="12,10" Background="{StaticResource Bg}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{StaticResource Warn}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SideOk}" Value="True">
+                                                    <Setter Property="Fill" Value="{StaticResource Accent}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding SideStatus}" FontWeight="SemiBold" FontSize="12.5" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SaveStatus}" FontSize="11.5" Foreground="{StaticResource Sub}" Margin="16,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="{Binding Version}" FontSize="11" Foreground="{StaticResource Faint}" Margin="6,10,0,0"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <RadioButton Style="{StaticResource Nav}" Tag="&#xE896;" Content="설치"
+                                 IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=install}"/>
+                    <RadioButton Style="{StaticResource Nav}" Tag="&#xE71B;" Content="치지직 연결"
+                                 IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=chzzk}"/>
+                    <RadioButton Style="{StaticResource Nav}" Tag="&#xE8FD;" Content="후원 규칙"
+                                 IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=rules}"/>
+                    <RadioButton Style="{StaticResource Nav}" Tag="&#xE945;" Content="효과 설정"
+                                 IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=effects}"/>
+                    <RadioButton Style="{StaticResource Nav}" Tag="&#xE713;" Content="알림 · 기타"
+                                 IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=options}"/>
+                    <RadioButton Style="{StaticResource Nav}" Tag="&#xE72D;" Content="공유 (내보내기)"
+                                 IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=share}"/>
+                    <RadioButton Style="{StaticResource Nav}" Tag="&#xE943;" Content="JSON 직접 편집"
+                                 IsChecked="{Binding Page, Converter={StaticResource Eq}, ConverterParameter=json}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ================= 설치 ================= -->
+        <ScrollViewer Grid.Column="1" Style="{StaticResource PageScroll}" Visibility="{Binding Page, Converter={StaticResource EqVis}, ConverterParameter=install}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <StackPanel Style="{StaticResource PageTitle}">
+                    <TextBlock Text="설치" Style="{StaticResource H1}"/>
+                    <TextBlock Text="Tidy Up Christmas Shop 에 모드를 설치하거나 지웁니다. 같이 하는 사람도 모두 설치해야 효과가 보입니다." Style="{StaticResource SubText}" Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Headline}" Style="{StaticResource H2}" FontSize="17" Margin="0,0,0,16"/>
+
+                        <TextBlock Text="게임 폴더" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding GameDir, UpdateSourceTrigger=LostFocus}" Tag="C:\Program Files (x86)\Steam\steamapps\common\Tidy Up Christmas Shop"/>
+                            <Button Grid.Column="1" Content="찾아보기" Margin="8,0,0,0" Command="{Binding BrowseCmd}"/>
+                            <Button Grid.Column="2" Style="{StaticResource Icon}" Content="&#xE838;" Width="34" Height="34" Margin="4,0,0,0"
+                                    Command="{Binding OpenFolderCmd}" ToolTip="폴더 열기"/>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="28"/>
+                                <RowDefinition Height="28"/>
+                                <RowDefinition Height="28"/>
+                                <RowDefinition Height="28"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="게임" Style="{StaticResource Label}"/>
+                            <TextBlock Grid.Column="1" Text="{Binding GameLine}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Text="모드 로더 (BepInEx)" Style="{StaticResource Label}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LoaderLine}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="2" Text="ChzzkChaos 모드" Style="{StaticResource Label}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ModLine}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="3" Text="게임 실행" Style="{StaticResource Label}"/>
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding RunLine}" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,18"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Style="{StaticResource Primary}" Padding="22,9" FontSize="14" Command="{Binding InstallCmd}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE896;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding InstallLabel}"/>
+                                </StackPanel>
+                            </Button>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                    <CheckBox Content="모드 로더(BepInEx)도 지우기" IsChecked="{Binding RemoveLoader}" FontSize="12.5" Margin="0,0,0,6"/>
+                                    <CheckBox Content="규칙·채널 설정도 지우기" IsChecked="{Binding RemoveConfig}" FontSize="12.5"/>
+                                </StackPanel>
+                                <Button Style="{StaticResource DangerBtn}" Content="삭제" Padding="18,9" Command="{Binding UninstallCmd}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="작업 기록" Style="{StaticResource H2}" Margin="0,0,0,10"/>
+                        <TextBox Text="{Binding Log, Mode=OneWay}" IsReadOnly="True" Height="130" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                                 VerticalScrollBarVisibility="Auto" FontFamily="Consolas, Malgun Gothic" FontSize="12" Background="{StaticResource Bg}"
+                                 Tag="설치나 삭제를 하면 여기에 기록이 남습니다." x:Name="LogBox"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource AccentSoft2}">
+                    <StackPanel>
+                        <TextBlock Text="처음이라면" Style="{StaticResource H2}" Margin="0,0,0,8"/>
+                        <TextBlock Style="{StaticResource SubText}" Foreground="{StaticResource Ink}">
+                            1. 위에서 설치하기를 누릅니다.<LineBreak/>
+                            2. 왼쪽 '치지직 연결'에서 내 방송 주소를 넣고 저장합니다. (후원을 받는 사람만)<LineBreak/>
+                            3. '후원 규칙'에서 금액별로 일어날 일을 정합니다. 저장은 자동입니다.<LineBreak/>
+                            4. 게임을 켜고 F8 을 누르면 테스트 메뉴가 열립니다. 치지직 스튜디오의 '테스트 후원'으로도 시험할 수 있습니다.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ================= 치지직 연결 ================= -->
+        <ScrollViewer Grid.Column="1" Style="{StaticResource PageScroll}" Visibility="{Binding Page, Converter={StaticResource EqVis}, ConverterParameter=chzzk}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <StackPanel Style="{StaticResource PageTitle}">
+                    <TextBlock Text="치지직 연결" Style="{StaticResource H1}"/>
+                    <TextBlock Text="방송 채팅방에 익명으로 접속해 후원을 받습니다. 로그인이나 키는 필요 없습니다." Style="{StaticResource SubText}" Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="내 방송 주소" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource SubText}" Margin="0,0,0,12"
+                                   Text="치지직 방송 화면의 주소(https://chzzk.naver.com/live/…)나 채널 주소를 그대로 붙여넣으세요. 스튜디오 알림 설정의 '채팅창' 주소(chzzk.naver.com/chat/…)도 됩니다."/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding Channel, UpdateSourceTrigger=PropertyChanged}" Tag="https://chzzk.naver.com/live/채널ID"/>
+                            <Button Grid.Column="1" Content="확인" Margin="8,0,0,0" Padding="18,7" Command="{Binding CheckChannelCmd}"/>
+                            <Button Grid.Column="2" Style="{StaticResource Primary}" Content="저장" Margin="8,0,0,0" Padding="18,7" Command="{Binding SaveChannelCmd}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding ChannelMessage}" Style="{StaticResource SubText}" Margin="0,10,0,0"
+                                   Visibility="{Binding ChannelMessage, Converter={StaticResource EmptyVis}}"/>
+                        <TextBlock Text="저장하지 않은 변경이 있습니다." Foreground="{StaticResource Warn}" FontSize="12" Margin="0,6,0,0"
+                                   Visibility="{Binding ChannelDirty, Converter={StaticResource BoolVis}}"/>
+
+                        <Border Background="{StaticResource Bg}" CornerRadius="10" Padding="16,14" Margin="0,14,0,0"
+                                Visibility="{Binding ChannelResult.ChannelOk, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ChannelResult.ChannelName}" FontSize="16" FontWeight="SemiBold"/>
+                                    <TextBlock Style="{StaticResource SubText}" Margin="0,2,0,0">
+                                        <Run Text="팔로워"/> <Run Text="{Binding ChannelResult.Followers, StringFormat={}{0:N0}, Mode=OneWay}"/>
+                                        <Run Text="  ·  "/><Run Text="{Binding ChannelResult.LiveTitle, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Style="{StaticResource Chip}" Margin="0,0,6,0">
+                                        <TextBlock FontSize="12" FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="방송 꺼짐"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource Sub}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ChannelResult.LiveStatus}" Value="OPEN">
+                                                            <Setter Property="Text" Value="● 방송 중"/>
+                                                            <Setter Property="Foreground" Value="{StaticResource Danger}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+                                    <Border Style="{StaticResource Chip}" Background="{StaticResource AccentSoft}"
+                                            Visibility="{Binding ChannelResult.ChatOk, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Text="채팅방 연결 확인" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource AccentPressed}"/>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="받을 후원" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource SubText}" Margin="0,0,0,14" Text="체크한 종류의 후원만 방해 효과를 일으킵니다."/>
+                        <WrapPanel>
+                            <CheckBox Content="채팅 후원" IsChecked="{Binding TypeChat}" Margin="0,0,24,10"/>
+                            <CheckBox Content="영상 후원" IsChecked="{Binding TypeVideo}" Margin="0,0,24,10"/>
+                            <CheckBox Content="미션 후원 (개설)" IsChecked="{Binding TypeMission}" Margin="0,0,24,10"/>
+                            <CheckBox Content="미션 참여" IsChecked="{Binding TypeMissionJoin}" Margin="0,0,24,10"/>
+                            <CheckBox Content="파티 후원" IsChecked="{Binding TypeParty}" Margin="0,0,24,10"/>
+                        </WrapPanel>
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,6,0,14"/>
+                        <CheckBox Style="{StaticResource Switch}" Content="치지직 스튜디오의 '테스트 후원'도 받기" IsChecked="{Binding AcceptTest}"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="46,4,0,0" Text="방송 전에 스튜디오에서 테스트 후원을 보내 효과를 시험해 볼 수 있습니다. 방송 중에는 꺼 두어도 됩니다."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="같이 하는 사람이라면" Style="{StaticResource H2}" Margin="0,0,0,6"/>
+                        <TextBlock Style="{StaticResource SubText}">
+                            방송을 안 하는 사람은 주소를 비워 두면 됩니다. 모드만 설치되어 있으면 다른 사람이 받은 후원 효과도 내 화면에 나타납니다.
+                            함께 방송하는 사람은 각자 자기 방송 주소를 넣으면, 각자 받은 후원이 모두에게 적용됩니다.
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ================= 후원 규칙 ================= -->
+        <Grid Grid.Column="1" Visibility="{Binding Page, Converter={StaticResource EqVis}, ConverterParameter=rules}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="290"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 규칙 목록 -->
+            <DockPanel Margin="24,30,12,24">
+                <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+                    <TextBlock Text="후원 규칙" Style="{StaticResource H1}"/>
+                    <TextBlock Text="후원 금액마다 일어날 일을 정합니다." Style="{StaticResource SubText}" Margin="0,4,0,12"/>
+                    <Border Style="{StaticResource SegmentBox}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource Segment}" Content="맞는 규칙 하나만" IsChecked="{Binding MatchMode, Converter={StaticResource Eq}, ConverterParameter=highest}" GroupName="match"
+                                         ToolTip="금액이 맞는 규칙이 여러 개면 최소 금액이 가장 큰 규칙 하나만 실행합니다."/>
+                            <RadioButton Style="{StaticResource Segment}" Content="맞는 규칙 전부" IsChecked="{Binding MatchMode, Converter={StaticResource Eq}, ConverterParameter=all}" GroupName="match"
+                                         ToolTip="금액이 맞는 규칙을 모두 실행합니다."/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <Grid DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource Primary}" Command="{Binding AddRuleCmd}" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock Text="규칙 추가"/>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Style="{StaticResource Icon}" Content="&#xE8C8;" Command="{Binding DupRuleCmd}" ToolTip="복제"/>
+                        <Button Style="{StaticResource Icon}" Content="&#xE70E;" Command="{Binding RuleUpCmd}" ToolTip="위로"/>
+                        <Button Style="{StaticResource Icon}" Content="&#xE70D;" Command="{Binding RuleDownCmd}" ToolTip="아래로"/>
+                        <Button Style="{StaticResource Icon}" Content="&#xE8CB;" Command="{Binding SortRulesCmd}" ToolTip="금액 순으로 정렬"/>
+                        <Button Style="{StaticResource Icon}" Content="&#xE74D;" Command="{Binding DelRuleCmd}" ToolTip="삭제"/>
+                    </StackPanel>
+                </Grid>
+
+                <ListBox ItemsSource="{Binding Rules}" SelectedItem="{Binding SelectedRule}" BorderThickness="0" Background="Transparent"
+                         ItemContainerStyle="{StaticResource RuleItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Enabled}" Value="False">
+                                                <Setter Property="Opacity" Value="0.45"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding RangeText}" FontSize="12" Foreground="{StaticResource Sub}" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Border Grid.Column="1" Style="{StaticResource Chip}" Margin="8,0,0,0">
+                                    <TextBlock Text="{Binding ModeText}" FontSize="11" Foreground="{StaticResource Sub}"/>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <!-- 규칙 편집 -->
+            <ScrollViewer Grid.Column="1" Style="{StaticResource PageScroll}">
+                <Grid>
+                    <TextBlock Text="왼쪽에서 규칙을 고르거나 새로 추가하세요." Style="{StaticResource SubText}" Margin="24,110,0,0"
+                               Visibility="{Binding HasRule, Converter={StaticResource BoolVis}, ConverterParameter=not}"/>
+                    <StackPanel Margin="8,30,28,30" MaxWidth="820" HorizontalAlignment="Stretch" DataContext="{Binding SelectedRule}"
+                                Visibility="{Binding DataContext.HasRule, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolVis}}">
+
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" FontSize="16" FontWeight="SemiBold" Tag="규칙 이름" Padding="10,7"/>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource Switch}" Content="사용" IsChecked="{Binding Enabled}" Margin="16,0,0,0"/>
+                                </Grid>
+                                <WrapPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,28,8">
+                                        <TextBlock Text="후원 금액" Style="{StaticResource Label}" Margin="0,0,10,0"/>
+                                        <TextBox Style="{StaticResource NumBox}" Width="100" Text="{Binding Min, UpdateSourceTrigger=LostFocus}" Tag="0"/>
+                                        <TextBlock Text="~" Margin="8,0" VerticalAlignment="Center" Foreground="{StaticResource Sub}"/>
+                                        <TextBox Style="{StaticResource NumBox}" Width="100" Text="{Binding Max, UpdateSourceTrigger=LostFocus}" Tag="상한 없음"/>
+                                        <TextBlock Text="치즈" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Sub}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <TextBlock Text="메시지에 이 글자가 있을 때만" Style="{StaticResource Label}" Margin="0,0,10,0"/>
+                                        <TextBox Width="160" Text="{Binding Keyword, UpdateSourceTrigger=LostFocus}" Tag="(선택)"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}" Text="딱 그 금액에만 반응하게 하려면 두 칸에 같은 숫자를 넣으세요. 오른쪽 칸을 비우면 그 금액 이상 전부입니다."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <TextBlock Text="실행 방식" Style="{StaticResource H2}" Margin="0,0,0,12"/>
+                                <WrapPanel>
+                                    <Border Style="{StaticResource SegmentBox}" Margin="0,0,24,8">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton Style="{StaticResource Segment}" Content="전부 실행" IsChecked="{Binding Pick, Converter={StaticResource Eq}, ConverterParameter=all}"/>
+                                            <RadioButton Style="{StaticResource Segment}" Content="확률로 뽑기" IsChecked="{Binding Pick, Converter={StaticResource Eq}, ConverterParameter=random}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,24,8" Visibility="{Binding IsRandom, Converter={StaticResource BoolVis}}">
+                                        <TextBlock Text="뽑을 개수" Style="{StaticResource Label}" Margin="0,0,8,0"/>
+                                        <TextBox Style="{StaticResource NumBox}" Width="56" Text="{Binding Count, UpdateSourceTrigger=LostFocus}" Tag="1"/>
+                                        <TextBlock Text="개" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Sub}"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
+                                                ToolTip="이 규칙 자체가 실행될 확률입니다. 실행되지 않아도 다른 규칙으로 넘어가지 않습니다.">
+                                        <TextBlock Text="규칙 실행 확률" Style="{StaticResource Label}" Margin="0,0,8,0"/>
+                                        <TextBox Style="{StaticResource NumBox}" Width="62" Text="{Binding RuleChance, UpdateSourceTrigger=LostFocus}" Tag="100"/>
+                                        <TextBlock Text="%" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Sub}"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource Hint}" Visibility="{Binding IsRandom, Converter={StaticResource BoolVis}}"
+                                           Text="가중치끼리의 비율로 뽑습니다. 예) 가중치 10 과 90 이면 10% 와 90%. 묶음을 쓰면 여러 효과를 한 번에, 꽝을 넣으면 아무 일도 없을 확률을 만들 수 있습니다."/>
+                                <TextBlock Style="{StaticResource Hint}" Visibility="{Binding IsAll, Converter={StaticResource BoolVis}}"
+                                           Text="아래 효과를 모두 실행합니다. 항목마다 확률(%)을 적으면 그 확률로만 실행됩니다."/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="효과" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button Style="{StaticResource Ghost}" Command="{Binding AddEffectCmd}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBlock Text="효과"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource Ghost}" Command="{Binding AddBundleCmd}" ToolTip="여러 효과를 한 번에 뽑는 묶음">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBlock Text="묶음"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource Ghost}" Command="{Binding AddNoneCmd}" ToolTip="뽑히면 아무 일도 없는 칸">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBlock Text="꽝"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+
+                                <ItemsControl ItemsSource="{Binding Entries}"/>
+
+                                <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="14,10" Margin="0,4,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" Foreground="{StaticResource Accent}"
+                                                   VerticalAlignment="Top" Margin="0,3,10,0"/>
+                                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Foreground="{StaticResource AccentPressed}" MaxWidth="640"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding DataContext.TestRuleCmd, RelativeSource={RelativeSource AncestorType=Window}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="이 금액으로 게임에서 테스트"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Text="{Binding DataContext.TestMessage, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource SubText}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- ================= 효과 설정 ================= -->
+        <ScrollViewer Grid.Column="1" Style="{StaticResource PageScroll}" Visibility="{Binding Page, Converter={StaticResource EqVis}, ConverterParameter=effects}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <StackPanel Style="{StaticResource PageTitle}">
+                    <TextBlock Text="효과 설정" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource SubText}" Margin="0,4,0,0"
+                               Text="모든 규칙이 함께 쓰는 효과 기본값입니다. 비워 둔 칸은 회색 글자(기본값)를 씁니다. 규칙 안에서 따로 바꾼 값이 있으면 그 값이 먼저입니다."/>
+                </StackPanel>
+                <Grid Margin="0,0,0,16">
+                    <TextBox Text="{Binding EffectFilter, UpdateSourceTrigger=PropertyChanged}" Tag="효과 이름으로 찾기" Width="300" HorizontalAlignment="Left"/>
+                </Grid>
+                <TextBlock Text="{Binding TestMessage}" Style="{StaticResource SubText}" Margin="0,0,0,12" Visibility="{Binding TestMessage, Converter={StaticResource EmptyVis}}"/>
+                <ItemsControl ItemsSource="{Binding EffectsView}">
+                    <ItemsControl.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Margin="2,8,0,10" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Sub}">
+                                        <Run Text="{Binding Name, Mode=OneWay}"/><Run Text=" 효과"/>
+                                    </TextBlock>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ItemsControl.GroupStyle>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ================= 알림 · 기타 ================= -->
+        <ScrollViewer Grid.Column="1" Style="{StaticResource PageScroll}" Visibility="{Binding Page, Converter={StaticResource EqVis}, ConverterParameter=options}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <StackPanel Style="{StaticResource PageTitle}">
+                    <TextBlock Text="알림 · 기타" Style="{StaticResource H1}"/>
+                    <TextBlock Text="게임 화면에 뜨는 후원 알림과 효과 실행 순서를 정합니다." Style="{StaticResource SubText}" Margin="0,4,0,0"/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding ModEnabled}">
+                            <TextBlock Text="모드 켜기" FontWeight="SemiBold"/>
+                        </CheckBox>
+                        <TextBlock Style="{StaticResource Hint}" Margin="46,4,0,0" Text="끄면 후원이 와도 아무 효과도 일어나지 않습니다. 방송 중 잠깐 멈출 때 쓰세요."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="후원 알림" Style="{StaticResource H2}" Margin="0,0,0,14"/>
+                        <CheckBox Style="{StaticResource Switch}" Content="게임 화면에 알림 띄우기" IsChecked="{Binding AlertEnabled}" Margin="0,0,0,12"/>
+                        <CheckBox Style="{StaticResource Switch}" Content="후원 메시지도 함께 보여 주기" IsChecked="{Binding AlertShowMessage}" Margin="0,0,0,16"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="알림 시간" Style="{StaticResource Label}" Width="90"/>
+                            <TextBox Style="{StaticResource NumBox}" Width="70" Text="{Binding AlertSeconds, UpdateSourceTrigger=LostFocus}" Tag="6"/>
+                            <TextBlock Text="초" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Sub}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="알림 문구" Style="{StaticResource Label}" Width="90"/>
+                            <TextBox Width="420" Text="{Binding AlertFormat, UpdateSourceTrigger=LostFocus}" Tag="{}{user}님 {amount}치즈 → {effects}"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="90,6,0,0" Text="{}{user} 후원자 이름 · {amount} 금액 · {effects} 실행된 효과 · {message} 후원 메시지"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="실행 순서" Style="{StaticResource H2}" Margin="0,0,0,14"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <TextBlock Text="후원 사이 간격" Style="{StaticResource Label}" Width="130"/>
+                            <TextBox Style="{StaticResource NumBox}" Width="70" Text="{Binding GapSeconds, UpdateSourceTrigger=LostFocus}" Tag="1.5"/>
+                            <TextBlock Text="초" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Sub}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="최대 대기 시간" Style="{StaticResource Label}" Width="130"/>
+                            <TextBox Style="{StaticResource NumBox}" Width="70" Text="{Binding MaxHoldSeconds, UpdateSourceTrigger=LostFocus}" Tag="600"/>
+                            <TextBlock Text="초" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource Sub}"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Hint}" Margin="130,6,0,0"
+                                   Text="후원이 한꺼번에 오면 간격을 두고 차례로 실행합니다. 메뉴 화면처럼 레벨 밖에 있을 때 온 후원은 최대 대기 시간까지 기다렸다가 실행합니다."/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="고급: 원격 설정 주소" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource SubText}" Margin="0,0,0,12"
+                                   Text="설정 JSON 을 인터넷 주소에서 읽고 싶을 때만 적습니다. 적으면 이 설치기에서 고친 규칙 대신 그 주소의 내용을 씁니다. 보통은 비워 두세요."/>
+                        <TextBox Text="{Binding RemoteUrl, UpdateSourceTrigger=LostFocus}" Tag="https://…/settings.json (비우면 설치기 설정 사용)"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ================= 공유 ================= -->
+        <ScrollViewer Grid.Column="1" Style="{StaticResource PageScroll}" Visibility="{Binding Page, Converter={StaticResource EqVis}, ConverterParameter=share}">
+            <StackPanel Style="{StaticResource PageBody}">
+                <StackPanel Style="{StaticResource PageTitle}">
+                    <TextBlock Text="공유 (내보내기 · 불러오기)" Style="{StaticResource H1}"/>
+                    <TextBlock Style="{StaticResource SubText}" Margin="0,4,0,0"
+                               Text="멀티플레이에서 모두 같은 규칙을 쓰려면 한 사람이 내보내고 나머지가 불러오면 됩니다. 채널 주소는 들어가지 않습니다."/>
+                </StackPanel>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="지금 설정" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding ShareSummary}" Style="{StaticResource SubText}"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="공유 코드" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource SubText}" Margin="0,0,0,14" Text="설정을 글자 한 줄로 만듭니다. 디스코드나 카톡에 붙여넣어 보내기 좋습니다."/>
+                        <Button Style="{StaticResource Primary}" HorizontalAlignment="Left" Command="{Binding CopyCodeCmd}" Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="공유 코드 복사"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock Text="받은 코드 불러오기" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding PasteText, UpdateSourceTrigger=PropertyChanged}" Tag="CHZZKCHAOS1:… (비워 두고 누르면 클립보드에서 읽습니다)"/>
+                            <Button Grid.Column="1" Content="불러오기" Margin="8,0,0,0" Command="{Binding PasteCodeCmd}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBox}">
+                    <StackPanel>
+                        <TextBlock Text="파일" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                        <TextBlock Style="{StaticResource SubText}" Margin="0,0,0,14" Text="설정을 .json 파일로 저장하거나 불러옵니다. 백업용으로도 쓰세요."/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding ExportFileCmd}" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="파일로 내보내기"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Command="{Binding ImportFileCmd}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets, Segoe Fluent Icons" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="파일 불러오기"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="{Binding ShareMessage}" Style="{StaticResource SubText}" Foreground="{StaticResource AccentPressed}" FontWeight="SemiBold" Margin="2,0,0,14"
+                           Visibility="{Binding ShareMessage, Converter={StaticResource EmptyVis}}"/>
+
+                <Border Style="{StaticResource CardBox}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="처음 상태로" Style="{StaticResource H2}" Margin="0,0,0,4"/>
+                            <TextBlock Style="{StaticResource SubText}" Text="후원 규칙과 효과 설정을 모두 기본값으로 되돌립니다."/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource DangerBtn}" Content="기본값으로 되돌리기" VerticalAlignment="Center" Command="{Binding ResetAllCmd}"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ================= JSON ================= -->
+        <DockPanel Grid.Column="1" Margin="36,30,36,24" Visibility="{Binding Page, Converter={StaticResource EqVis}, ConverterParameter=json}">
+            <StackPanel DockPanel.Dock="Top" Style="{StaticResource PageTitle}">
+                <TextBlock Text="JSON 직접 편집" Style="{StaticResource H1}"/>
+                <TextBlock Style="{StaticResource SubText}" Margin="0,4,0,0"
+                           Text="설정 파일 전체를 직접 고칩니다. 다른 화면에서 못 하는 것(예: 묶음 안의 묶음)도 할 수 있습니다. 적용을 눌러야 반영됩니다."/>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+                <Button Style="{StaticResource Primary}" Content="적용" Padding="22,7" Command="{Binding ApplyJsonCmd}"/>
+                <Button Content="지금 설정 다시 읽기" Margin="8,0,0,0" Command="{Binding ReloadJsonCmd}"/>
+                <TextBlock Text="{Binding JsonMessage}" Style="{StaticResource SubText}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+            </StackPanel>
+            <TextBox Text="{Binding JsonText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                     VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     FontFamily="Consolas, Malgun Gothic" FontSize="12.5" Padding="10"/>
+        </DockPanel>
+    </Grid>
+</Window>

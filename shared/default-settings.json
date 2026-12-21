@@ -1,0 +1,73 @@
+{
+  "_help": [
+    "ChzzkChaos 설정. 설치기의 '후원 규칙' 화면에서 고치는 것이 가장 쉽습니다. 저장하면 게임이 바로 다시 읽습니다.",
+    "rules: 후원 금액(min~max, max=null 이면 상한 없음)에 맞는 규칙의 effects 를 실행. pick=all(전부) | random(weight 비율로 count 개 뽑기).",
+    "확률: effects 항목에 weight(가중치, 기본 1) 또는 chance(0~100%) 를 적는다. 규칙에 chance 를 주면 규칙 자체가 그 확률로만 실행.",
+    "묶음: {\"label\":\"이름\", \"weight\":10, \"effects\":[...]} 처럼 여러 효과를 한 번에 뽑는다. effects 가 비어 있으면 꽝.",
+    "matchMode: highest(맞는 규칙 중 min 이 가장 큰 것 하나) | all(맞는 규칙 전부).",
+    "규칙에 keyword 를 넣으면 후원 메시지에 그 글자가 있을 때만 맞습니다.",
+    "effects: 효과별 기본값 덮어쓰기. 규칙의 effects 항목에 같은 키를 적으면 그 규칙에서만 덮어씁니다.",
+    "target: all(모드 설치한 전원) | self(후원 받은 사람만) | random(한 명 랜덤). 월드 효과는 호스트가 한 번 실행합니다.",
+    "donation.types: 받을 후원 종류. CHAT(채팅 후원) VIDEO(영상 후원) MISSION(미션 개설) MISSION_PARTICIPATION(미션 참여) PARTY(파티 후원).",
+    "test: nonce 숫자를 바꾸면 테스트 실행. effect 가 있으면 그 효과 하나, 없으면 amount 금액 후원으로 처리 (솔로/호스트에서만 실행)."
+  ],
+  "version": 2,
+  "enabled": true,
+  "pollSeconds": 5,
+  "matchMode": "highest",
+  "donation": {
+    "types": [ "CHAT", "VIDEO" ],
+    "acceptTest": true
+  },
+  "alert": {
+    "enabled": true,
+    "seconds": 6,
+    "format": "{user}님 {amount}치즈 → {effects}",
+    "showMessage": true
+  },
+  "queue": {
+    "gapSeconds": 1.5,
+    "maxHoldSeconds": 600
+  },
+  "test": {
+    "nonce": 0,
+    "effect": "",
+    "amount": 1000,
+    "user": "테스트",
+    "text": "테스트 후원"
+  },
+  "rules": [
+    {
+      "name": "가벼운 장난", "enabled": true, "min": 1000, "max": 1999, "pick": "random",
+      "effects": [ { "id": "snow_screen" }, { "id": "shake" }, { "id": "sound_spam" }, { "id": "fisheye" } ]
+    },
+    {
+      "name": "조작 방해", "enabled": true, "min": 2000, "max": 4999, "pick": "random",
+      "effects": [ { "id": "invert_move" }, { "id": "invert_look" }, { "id": "slow" }, { "id": "jumpy" },
+                   { "id": "drunk" }, { "id": "spin" }, { "id": "zoom" }, { "id": "snowballs" } ]
+    },
+    {
+      "name": "큰 방해", "enabled": true, "min": 5000, "max": 9999, "pick": "random",
+      "effects": [ { "id": "drop_all" }, { "id": "throw_all" }, { "id": "flip" }, { "id": "darkness" },
+                   { "id": "freeze" }, { "id": "tiny" }, { "id": "one_hand" }, { "id": "teleport_start" } ]
+    },
+    {
+      "name": "정리한 물건 꺼내기", "enabled": true, "min": 10000, "max": 29999, "pick": "all",
+      "effects": [ { "id": "untidy" }, { "id": "shake" } ]
+    },
+    {
+      "name": "대량 꺼내기 (10% 대박)", "enabled": true, "min": 30000, "max": 49999, "pick": "random",
+      "effects": [
+        { "label": "대량 꺼내기", "weight": 90,
+          "effects": [ { "id": "untidy", "count": 40 }, { "id": "scatter_misplaced" }, { "id": "shake" } ] },
+        { "label": "대박! 전부 섞기", "weight": 10,
+          "effects": [ { "id": "reshuffle" }, { "id": "shake" } ] }
+      ]
+    },
+    {
+      "name": "전부 다시 섞기", "enabled": true, "min": 50000, "max": null, "pick": "all",
+      "effects": [ { "id": "reshuffle" }, { "id": "shake" } ]
+    }
+  ],
+  "effects": {}
+}
