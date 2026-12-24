@@ -23,7 +23,7 @@ namespace ChzzkChaos
 
         private Key menuKey = Key.F8;
         private Texture2D white, vignette;
-        private GUIStyle big, small, menuStyle, selStyle, headStyle;
+        private GUIStyle big, small, menuStyle, selStyle, headStyle, queueStyle;
         private Font font;
 
         private void Awake()
@@ -87,6 +87,7 @@ namespace ChzzkChaos
             {
                 Dispatcher.Tick();
                 Net.Tick();
+                Effects.TickWorld(Time.unscaledDeltaTime);
                 Effects.Update();
                 MenuInput();
             }
@@ -190,6 +191,7 @@ namespace ChzzkChaos
             small = Make(20, FontStyle.Normal, TextAnchor.MiddleCenter);
             menuStyle = Make(15, FontStyle.Normal, TextAnchor.MiddleLeft);
             menuStyle.wordWrap = false;
+            queueStyle = new GUIStyle(menuStyle) { alignment = TextAnchor.MiddleRight, clipping = TextClipping.Overflow };
             selStyle = new GUIStyle(menuStyle) { fontStyle = FontStyle.Bold };
             selStyle.normal.textColor = new Color(1f, 0.9f, 0.3f);
             headStyle = new GUIStyle(menuStyle);
@@ -275,10 +277,30 @@ namespace ChzzkChaos
                     Shadowed(new Rect(16f, ay, 420f, 24f), label + "  " + kv.Value.ToString("0") + "s", menuStyle, 0.95f);
                     ay -= 22f;
                 }
+                DrawQueue(sw, sh);
 
                 if (menuOpen) DrawMenu(sw, sh);
             }
             catch (Exception e) { Plugin.Log.LogError("[Runner.OnGUI] " + e); }
+        }
+
+        /// <summary>섞기가 끝나기를 기다리는 효과 목록. 오른쪽 위 돈 표시 바로 아래에 작게.</summary>
+        private void DrawQueue(float sw, float sh)
+        {
+            var list = CoopSession.IsGuest ? Net.HostQueue : Effects.WorldWaiting().ToList();
+            if (list.Count == 0) return;
+            const int max = 5;
+            float k = sh / 1080f, line = 21f * k, w = 260f * k, y = 92f * k;
+            queueStyle.fontSize = Mathf.Max(10, Mathf.RoundToInt(15f * k));
+            void Row(string text, float alpha)
+            {
+                Shadowed(new Rect(sw - w - 40f * k, y, w, line), text, queueStyle, alpha);
+                y += line;
+            }
+            Row("대기열 " + list.Count, 0.95f);
+            int shown = list.Count > max ? max - 1 : list.Count;
+            for (int i = 0; i < shown; i++) Row((i + 1) + ". " + list[i], 0.75f);
+            if (shown < list.Count) Row("외 " + (list.Count - shown) + "개", 0.6f);
         }
 
         private void DrawMenu(float sw, float sh)
@@ -302,7 +324,7 @@ namespace ChzzkChaos
             Line("ChzzkChaos " + Plugin.Version + "   [" + menuKey + "] 닫기   [↑↓ PgUp PgDn] 이동   [Enter] 실행", headStyle);
             Line("설정: " + Settings.Status + " · " + Settings.Source + " · 마지막 확인 " + (Settings.LastOk == default ? "-" : Settings.LastOk.ToString("HH:mm:ss")), menuStyle);
             Line("치지직: " + (Chzzk.ChannelName.Length > 0 ? Chzzk.ChannelName + " · " : "") + Chzzk.Status + "   마지막 후원: " + Dispatcher.LastDonation, menuStyle);
-            Line("멀티: " + role + "   대기 중: " + Dispatcher.PendingCount + "   레벨 안: " + (Game.InLevel ? "예" : "아니오"), menuStyle);
+            Line("멀티: " + role + "   대기 중: " + (Dispatcher.PendingCount + Effects.WorldWaitingCount) + "   레벨 안: " + (Game.InLevel ? "예" : "아니오"), menuStyle);
             Line("모드 켜짐: " + (Settings.Enabled ? "예" : "아니오 (settings.json enabled=false)"), menuStyle);
             y += 6f;
 

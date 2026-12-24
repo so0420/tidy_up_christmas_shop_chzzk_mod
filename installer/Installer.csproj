@@ -14,7 +14,7 @@
     <ApplicationIcon>assets\icon.ico</ApplicationIcon>
     <StartupObject>ChzzkChaosInstaller.Program</StartupObject>
     <DebugType>none</DebugType>
-    <Version>0.2.0</Version>
+    <Version>0.2.3</Version>
     <Product>ChzzkChaos 설치기</Product>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <ModDll>..\mod\ChzzkChaos\bin\Release\netstandard2.1\ChzzkChaos.dll</ModDll>

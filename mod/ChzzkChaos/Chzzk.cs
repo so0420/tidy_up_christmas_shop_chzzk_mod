@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.WebSockets;
 using System.Text;
@@ -281,6 +282,19 @@ namespace ChzzkChaos
             try { return JObject.Parse((string)t); } catch { return new JObject(); }
         }
 
+        /// <summary>파티 후원인지. 종류가 다르게 와도 party… 항목이 채워져 있으면 파티 후원으로 본다.</summary>
+        private static bool IsParty(string type, JObject extras)
+        {
+            if (type.IndexOf("PARTY", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            foreach (var x in extras.Properties())
+            {
+                if (!x.Name.StartsWith("party", StringComparison.OrdinalIgnoreCase)) continue;
+                string v = x.Value.Type == JTokenType.Null ? "" : x.Value.ToString();
+                if (v.Length > 0 && v != "0" && v != "False" && v != "{}" && v != "[]") return true;
+            }
+            return false;
+        }
+
         private static void OnDonationFrame(JObject item)
         {
             var extras = Inner(item["extras"]);
@@ -306,6 +320,8 @@ namespace ChzzkChaos
                 while (seenOrder.Count > 500) seen.Remove(seenOrder.Dequeue());
             }
 
+            bool party = IsParty(type, extras);
+            if (party) Plugin.Log.LogInfo("[치지직] 파티 후원 항목: " + string.Join(", ", extras.Properties().Select(x => x.Name)));
             Plugin.Log.LogInfo("[치지직] 후원 " + type + (isTest ? " (테스트)" : "") + " " + name + " " + amount + "치즈: " + msg);
             Plugin.MainThread.Enqueue(() =>
             {
@@ -326,7 +342,8 @@ namespace ChzzkChaos
                     }
                 }
                 else if (type != "CHAT" && type != "VIDEO") return;
-                Dispatcher.OnDonation(name, amount, msg);
+                if (party) Dispatcher.OnPartyDonation(name, amount, msg);
+                else Dispatcher.OnDonation(name, amount, msg);
             });
         }
     }

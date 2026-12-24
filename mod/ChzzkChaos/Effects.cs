@@ -193,13 +193,112 @@ namespace ChzzkChaos
             catch (Exception e) { Plugin.Log.LogError("[효과] " + def.Id + " 실패: " + e); }
         }
 
+        // 게임은 한 번에 한 무더기만 흩뿌릴 수 있고(MessReshuffle.Busy), 날아가는 물건은 정리할 수도 없다.
+        // 그래서 물건을 다루는 월드 효과는 버리지 않고 줄을 세워, 앞의 섞기가 끝나면 온 순서대로 실행한다.
+        private class World
+        {
+            public Def Def;
+            public JObject P;
+            public string Job, Show, Tpl;   // 어느 후원의, 알림에 보인 이름, 알림 문구 틀
+            public float AlertSeconds;
+            public bool Waited;
+            public string Key => Job + "|" + Show;
+        }
+
+        private static readonly Queue<World> worldQueue = new Queue<World>();
+        private static readonly HashSet<string> worldStarted = new HashSet<string>();
+        private static float worldWaited;
+
+        public static int WorldWaitingCount => worldQueue.Count;
+
+        public static IEnumerable<string> WorldWaiting() => worldQueue.Select(w => Settings.S(w.P, "label", w.Def.Label));
+
+        /// <summary>그 후원에서 아직 하나도 실행되지 않고 기다리는 알림 이름들. 묶음의 일부가 이미 실행됐으면 빼 준다.</summary>
+        public static HashSet<string> WaitingLabels(string job) =>
+            new HashSet<string>(worldQueue.Where(w => w.Job == job && !worldStarted.Contains(w.Key)).Select(w => w.Show));
+
+        private static string Take(JObject p, string key)
+        {
+            string v = Settings.S(p, key, "");
+            p.Remove(key);
+            return v;
+        }
+
         public static void RunWorld(Def def, JObject p)
         {
-            Plugin.Log.LogInfo("[월드 효과] " + def.Id + " " + p.ToString(Newtonsoft.Json.Formatting.None));
             if (CoopSession.IsGuest) return;
+            var w = new World
+            {
+                Def = def, P = p, AlertSeconds = Settings.F(p, Dispatcher.SecKey, 6f),
+                Job = Take(p, Dispatcher.JobKey), Show = Take(p, Dispatcher.ShowKey), Tpl = Take(p, Dispatcher.TplKey),
+            };
+            p.Remove(Dispatcher.SecKey);
+            if (def.Id == "money") { RunWorldNow(def, p); return; }   // 물건과 상관없는 효과
+            worldQueue.Enqueue(w);
+            TickWorld(0f);
+            if (worldQueue.Count > 0) Plugin.Log.LogInfo("[월드 효과] " + def.Id + " 대기 (" + worldQueue.Count + "번째)");
+        }
+
+        /// <summary>섞기가 끝났으면 기다리던 월드 효과를 실행한다. 섞기를 시작하는 효과가 나오면 거기서 다시 멈춘다.</summary>
+        public static void TickWorld(float dt)
+        {
+            var mess = MessReshuffle.Instance;
+            bool busy = mess != null && mess.Busy;
+            if (!busy) RestoreStorm();
+            if (CoopSession.IsGuest) { worldQueue.Clear(); worldWaited = 0f; return; }
+            while (worldQueue.Count > 0)
+            {
+                busy = mess != null && mess.Busy;
+                if (Game.InLevel && !busy)
+                {
+                    worldWaited = 0f;
+                    var next = worldQueue.Dequeue();
+                    if (worldStarted.Count > 500) worldStarted.Clear();
+                    bool first = worldStarted.Add(next.Key);
+                    if (next.Waited && first && next.Tpl.Length > 0)
+                        Dispatcher.Broadcast(Dispatcher.FillAlert(next.Tpl, next.Show + " (대기 실행)"), "", next.AlertSeconds);
+                    RunWorldNow(next.Def, next.P);
+                    continue;
+                }
+                foreach (var w in worldQueue) w.Waited = true;
+                // 일시정지 중에는 섞기도 멈추므로 기다린 시간에 넣지 않는다.
+                if (!GamePause.IsPaused) worldWaited += dt;
+                if (worldWaited > Settings.F(Settings.Root["queue"] as JObject, "maxHoldSeconds", 600f))
+                {
+                    Plugin.Log.LogWarning("[월드 효과] 너무 오래 기다려 버림: " + string.Join(", ", worldQueue.Select(w => w.Def.Id)));
+                    worldQueue.Clear();
+                    worldWaited = 0f;
+                }
+                return;
+            }
+        }
+
+        // 게임은 물건을 여러 덩어리로 나눠 "앞 덩어리가 65% 멈추면 다음"으로 터뜨려서 전부 섞기가 1분 반쯤 걸린다.
+        // 모드가 시작한 섞기에서만 그 기다림을 없앤다. 동시에 움직이는 물건 수 제한(maxStormBodies)은 게임 값 그대로 둔다.
+        private static MessReshuffle fastMess;
+        private static float oldSleepFraction;
+
+        private static void SpeedUpStorm(MessReshuffle mess)
+        {
+            if (mess == null || mess.Busy || fastMess == mess) return;
+            fastMess = mess;
+            oldSleepFraction = mess.sleepFraction;
+            mess.sleepFraction = 0f;
+        }
+
+        private static void RestoreStorm()
+        {
+            if (fastMess != null) fastMess.sleepFraction = oldSleepFraction;
+            fastMess = null;
+        }
+
+        private static void RunWorldNow(Def def, JObject p)
+        {
+            Plugin.Log.LogInfo("[월드 효과] " + def.Id + " " + p.ToString(Newtonsoft.Json.Formatting.None));
             try
             {
                 var mess = MessReshuffle.Instance;
+                SpeedUpStorm(mess);
                 switch (def.Id)
                 {
                     case "reshuffle":
@@ -234,8 +333,6 @@ namespace ChzzkChaos
         {
             var fpc = Game.Player;
             if (fpc == null) return;
-            var mess = MessReshuffle.Instance;
-            if (mess != null && mess.Busy) { Plugin.Log.LogInfo("[월드 효과] tidy_help 건너뜀: 섞는 중"); return; }
             int count = Mathf.Clamp(Settings.N(p, "count", 10), 1, 1000);
             Vector3 from = fpc.transform.position;
             var loose = MessReshuffle.LooseItems()

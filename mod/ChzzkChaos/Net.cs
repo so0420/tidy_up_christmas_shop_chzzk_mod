@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using FishNet.Connection;
 using FishNet.Managing;
@@ -25,6 +26,10 @@ namespace ChzzkChaos
 
         public static bool HostHasMod => Time.unscaledTime - HostHelloAt < 20f;
 
+        private static bool hostParty;
+        /// <summary>호스트가 파티 후원 중복을 걸러 줄 수 있는 버전인지.</summary>
+        public static bool HostChecksParty => HostHasMod && hostParty;
+
         public static void AttachServer(NetworkManager nm)
         {
             try
@@ -47,13 +52,33 @@ namespace ChzzkChaos
             catch { }
             clientNm = nm;
             HostHelloAt = -999f;
+            hostParty = false;
             nm.ClientManager.RegisterBroadcast<NetBlob>(OnClientBlob);
             Plugin.Log.LogInfo("[Net] 클라이언트 핸들러 등록");
         }
 
+        // 호스트의 대기열을 게스트 화면에도 보여 준다. 바뀔 때마다, 그리고 비어 있지 않으면 5초마다 보낸다.
+        private static string sentQueue = "";
+        private static float nextQueue, hostQueueAt = -999f;
+        private static List<string> hostQueue = new List<string>();
+        private static readonly List<string> noQueue = new List<string>();
+
+        public static List<string> HostQueue => Time.unscaledTime - hostQueueAt < 12f ? hostQueue : noQueue;
+
+        private static void SendQueue()
+        {
+            var items = new JArray(Effects.WorldWaiting());
+            string now = items.ToString(Newtonsoft.Json.Formatting.None);
+            if (now == sentQueue && (items.Count == 0 || Time.unscaledTime < nextQueue)) return;
+            sentQueue = now;
+            nextQueue = Time.unscaledTime + 5f;
+            SendToGuests(new JObject { ["t"] = "queue", ["items"] = items });
+        }
+
         public static void Tick()
         {
-            if (!CoopSession.Active || CoopSession.IsHost) return;
+            if (!CoopSession.Active) return;
+            if (CoopSession.IsHost) { SendQueue(); return; }
             if (Time.unscaledTime < nextHello) return;
             nextHello = Time.unscaledTime + 5f;
             SendToHost(new JObject { ["t"] = "hello", ["v"] = Plugin.Version });
@@ -143,7 +168,14 @@ namespace ChzzkChaos
                 {
                     case "hello":
                         modded[conn.ClientId] = Time.unscaledTime;
-                        SendToGuest(conn, new JObject { ["t"] = "hello", ["v"] = Plugin.Version });
+                        SendToGuest(conn, new JObject { ["t"] = "hello", ["v"] = Plugin.Version, ["party"] = true });
+                        break;
+                    case "party":
+                        SendToGuest(conn, new JObject
+                        {
+                            ["t"] = "party", ["id"] = Settings.S(msg, "id", ""),
+                            ["ok"] = Dispatcher.ClaimParty(Settings.S(msg, "key", ""), conn.ClientId),
+                        });
                         break;
                     case "world":
                     {
@@ -160,9 +192,13 @@ namespace ChzzkChaos
                         break;
                     }
                     case "alert":
-                        Runner.ShowAlert(Settings.S(msg, "text", ""), Settings.S(msg, "sub", ""), Settings.F(msg, "sec", 6f));
-                        SendToGuests(msg);
+                    {
+                        string text = Settings.S(msg, "text", ""), tpl = Settings.S(msg, "tpl", "");
+                        if (tpl.Length > 0 && msg["labels"] is JArray labels)
+                            text = Dispatcher.FillAlert(tpl, Dispatcher.JoinLabels(labels.Values<string>(), Settings.S(msg, "job", "")));
+                        Dispatcher.Broadcast(text, Settings.S(msg, "sub", ""), Settings.F(msg, "sec", 6f));
                         break;
+                    }
                 }
             }
             catch (Exception e) { Plugin.Log.LogError("[Net] 서버 수신 처리: " + e); }
@@ -179,6 +215,14 @@ namespace ChzzkChaos
                 {
                     case "hello":
                         HostHelloAt = Time.unscaledTime;
+                        hostParty = Settings.B(msg, "party", false);
+                        break;
+                    case "party":
+                        Dispatcher.OnPartyReply(Settings.S(msg, "id", ""), Settings.B(msg, "ok", true));
+                        break;
+                    case "queue":
+                        hostQueue = (msg["items"] as JArray)?.Values<string>().ToList() ?? new List<string>();
+                        hostQueueAt = Time.unscaledTime;
                         break;
                     case "fx":
                     {

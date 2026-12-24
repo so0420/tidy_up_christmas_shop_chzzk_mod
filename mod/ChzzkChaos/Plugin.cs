@@ -13,7 +13,7 @@ namespace ChzzkChaos
     public class Plugin : BaseUnityPlugin
     {
         public const string Id = "so0420.tidyup.chzzkchaos";
-        public const string Version = "0.2.0";
+        public const string Version = "0.2.3";
 
         internal static Plugin I;
         internal static ManualLogSource Log;

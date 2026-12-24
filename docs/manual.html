@@ -144,7 +144,7 @@
     <div class="tag">TIDY UP CHRISTMAS SHOP × CHZZK</div>
     <h1>ChzzkChaos<br>사용설명서</h1>
     <p>치즈 후원이 들어오면 크리스마스 가게가 뒤집어집니다.<br>설치부터 후원 규칙 만들기, 효과 38종 도감까지 한 권에 담았어요.</p>
-    <div class="meta"><span>v0.2.0</span><span>Windows · Steam</span><span>솔로 · 멀티 지원</span></div>
+    <div class="meta"><span>v0.2.3</span><span>Windows · Steam</span><span>솔로 · 멀티 지원</span></div>
   </div>
 </section>
 
@@ -231,7 +231,7 @@
     <tr><td>채팅 후원</td><td>가장 흔한 일반 치즈 후원</td><td class="on">켜짐</td></tr>
     <tr><td>영상 후원</td><td>영상 후원. 알림의 메시지 자리에 영상 제목이 보여요</td><td class="on">켜짐</td></tr>
     <tr><td>미션 후원 / 미션 참여</td><td>미션이 실패하면 환불되는 돈이라 기본은 꺼 두었어요</td><td class="off">꺼짐</td></tr>
-    <tr><td>파티 후원</td><td>파티 후원</td><td class="off">꺼짐</td></tr>
+    <tr><td>파티 후원</td><td>합방에서 여러 명의 채널에 같은 후원이 떠도 효과는 한 번만 나와요 (7장)</td><td class="off">꺼짐</td></tr>
     <tr><td>스튜디오 테스트 후원</td><td>치지직 스튜디오의 "테스트 후원". 방송 전 리허설용이에요. 후원자 이름은 "테스트"로 나와요</td><td class="on">켜짐</td></tr>
   </table>
   <div class="box warn">성인 방송이나 시청 권한이 걸린 방송은 로그인 없이 채팅방에 들어갈 수 없어서 지원하지 않아요.</div>
@@ -322,13 +322,22 @@
 <section class="chap">
   <div class="chap-h"><div class="n">6</div><h2>알림 · 실행 순서</h2></div>
   <p class="lead">후원이 왔을 때 게임 화면에 뜨는 알림과, 후원이 몰릴 때의 순서를 정해요.</p>
-  <figure><img src="manual_img/ui_options.jpg" alt=""></figure>
+  <figure><img style="max-height:72mm;width:auto" src="manual_img/ui_options.jpg" alt=""></figure>
   <table>
     <tr><th style="width:24%">항목</th><th>뜻</th></tr>
     <tr><td><b>모드 켜기</b></td><td>끄면 후원이 와도 아무 일도 없어요. 방송 중 잠깐 쉬고 싶을 때.</td></tr>
     <tr><td><b>알림 문구</b></td><td>게임 화면 위에 뜨는 글. <code>{user}</code> 후원자 · <code>{amount}</code> 금액 · <code>{effects}</code> 효과 이름 · <code>{message}</code> 후원 메시지<br>예) <code>{user}님 {amount}치즈 → {effects}</code> → "초록님 5000치즈 → 암전"</td></tr>
     <tr><td><b>후원 사이 간격</b></td><td>후원이 한꺼번에 몰리면 이 간격(초)을 두고 하나씩 실행해요.</td></tr>
     <tr><td><b>최대 대기 시간</b></td><td>메뉴나 로딩 화면일 때 온 후원은 게임에 들어갈 때까지 기다려요. 이 시간이 지나면 버려요.</td></tr>
+  </table>
+
+  <h2 class="sub">물건을 섞는 중에 다른 효과가 오면?</h2>
+  <p>꺼내기 · 흩뿌리기 · 전부 섞기는 물건이 다 가라앉을 때까지 시간이 걸려요. 그동안 온 <b>월드 효과</b>는 사라지지 않고 줄을 섰다가, 앞의 것이 끝나면 온 순서대로 실행돼요. 화면 뒤집기 같은 지속 · 즉발 효과와 돈 변경은 기다리지 않고 바로 나와요.</p>
+  <table>
+    <tr><th style="width:24%">보이는 것</th><th>뜻</th></tr>
+    <tr><td><b>(대기중)</b></td><td>후원은 받았고 차례를 기다리는 중. 예) "초록님 10,000치즈 → 정리 도우미 (대기중)"</td></tr>
+    <tr><td><b>(대기 실행)</b></td><td>기다리던 효과가 지금 실행됐다는 뜻. 알림이 한 번 더 떠요.</td></tr>
+    <tr><td><b>대기열 목록</b></td><td>오른쪽 위 돈 표시 아래에 작게 떠요. 위에서부터 순서대로 5개까지 보이고, 기다리는 게 없으면 사라져요.</td></tr>
   </table>
 </section>
 
@@ -341,7 +350,9 @@
     <div class="card"><h4>② 방송하는 사람만 주소 넣기</h4><p>여러 명이 함께 방송한다면 각자 자기 방송 주소를 넣어요. 누구에게 들어온 후원이든 모두에게 적용돼요.</p></div>
   </div>
   <div class="card" style="margin-bottom:10px"><h4>③ 규칙 맞추기</h4><p>효과는 <b>후원 받은 사람의 규칙</b>으로 정해져요. 같이 방송하는 사람끼리 규칙을 똑같이 맞추려면 아래처럼 공유하세요.</p></div>
-  <figure><img src="manual_img/ui_share.jpg" alt=""><figcaption>공유 화면</figcaption></figure>
+  <div class="box warn"><b class="h">합방에서 파티 후원을 받는다면 모두 같은 버전으로</b>
+  파티 후원은 참가자 모두의 채널에 같이 떠요. 방장의 모드가 같은 후원을 알아보고 <b>가장 먼저 도착한 한 명 것만</b> 실행해요. 방장과 참가자 <b>모두 0.2.3 이상</b>이어야 하고, 예전 버전이 섞여 있으면 효과가 여러 번 나올 수 있어요. 파티 후원을 받으려면 2장에서 "파티 후원"을 켜 주세요.</div>
+  <figure><img style="max-height:58mm;width:auto" src="manual_img/ui_share.jpg" alt=""><figcaption>공유 화면</figcaption></figure>
   <ol class="steps">
     <li>규칙을 만든 사람이 <span class="ui">공유 코드 복사</span>를 눌러요. 긴 글자가 복사돼요.</li>
     <li>디스코드나 카톡으로 친구에게 보내요.</li>
@@ -499,6 +510,8 @@
   <div class="chap-h"><div class="n">10</div><h2>자주 묻는 질문</h2></div>
   <dl class="qa">
     <div><dt>후원이 왔는데 아무 일도 없어요.</dt><dd>순서대로 확인해 보세요. ① F8 메뉴에 "연결됨"이 보이나요? ② 그 후원 종류(채팅/영상 등)에 체크했나요? ③ 그 금액에 맞는 규칙이 있고 켜져 있나요? ④ "모드 켜기"가 켜져 있나요? ⑤ 메뉴 화면이었다면 게임에 들어가는 순간 실행돼요.</dd></div>
+    <div><dt>파티 후원 한 번에 효과가 여러 번 나와요.</dt><dd>같이 하는 사람 모두 0.2.3 이상으로 업데이트했는지 확인하세요. 당장 업데이트하기 어렵다면 한 명만 빼고 치지직 연결 화면에서 "파티 후원"을 꺼 주세요.</dd></div>
+    <div><dt>알림에 (대기중)이라고 떠요.</dt><dd>앞의 섞기 · 꺼내기가 끝나기를 기다리는 중이에요. 차례가 되면 (대기 실행) 알림과 함께 실행돼요. (6장)</dd></div>
     <div><dt>떨어뜨리기 · 던지기를 했는데 아무 변화가 없어요.</dt><dd>손에 물건을 들고 있을 때만 일어나는 효과예요. 빈손이면 그냥 지나가요.</dd></div>
     <div><dt>섞기 · 꺼내기가 안 돼요.</dt><dd>튜토리얼 중에는 게임이 막아요. 효과 설정에서 그 효과의 "튜토리얼 중에도 실행"을 켜 주세요. 꺼내기는 정리해 둔 물건이 있어야 해요.</dd></div>
     <div><dt>게임 창을 내렸더니 효과가 안 나왔어요.</dt><dd>게임 창이 비활성 상태면 효과가 대기해요. 게임 창으로 돌아오면 이어서 실행돼요.</dd></div>
